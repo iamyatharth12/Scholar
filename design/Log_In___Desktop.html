@@ -1,0 +1,229 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log In — Scholr</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6bab189fa0e1548e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'mint-glass': '#E3F1EC',
+        'mint-border': '#CBE2DA',
+        'warm-border': '#DDDAD2',
+        'light-primary': '#065F52',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D8EDE6',
+        'light-on-primary-container': '#00382F',
+        'light-secondary': '#505F75',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8EEF5',
+        'light-on-secondary-container': '#132336',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F5F0',
+        'light-on-background': '#132336',
+        'light-surface': '#F7F5F0',
+        'light-surface-dim': '#EAE7DF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F1EB',
+        'light-surface-container': '#ECEAE3',
+        'light-surface-container-high': '#E4E1D9',
+        'light-surface-container-highest': '#DDDAD2',
+        'light-on-surface': '#132336',
+        'light-surface-variant': '#DAE5E1',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#6E7875',
+        'light-outline-variant': '#DDDAD2',
+        'dark-primary': '#8BD4C4',
+        'dark-on-primary': '#00382F',
+        'dark-primary-container': '#065F52',
+        'dark-on-primary-container': '#D8EDE6',
+        'dark-secondary': '#B8C8E1',
+        'dark-on-secondary': '#132336',
+        'dark-secondary-container': '#223145',
+        'dark-on-secondary-container': '#D3E4FD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111615',
+        'dark-on-background': '#ECEAE3',
+        'dark-surface': '#111615',
+        'dark-surface-dim': '#111615',
+        'dark-surface-bright': '#262D2B',
+        'dark-surface-container-lowest': '#0C100F',
+        'dark-surface-container-low': '#181E1C',
+        'dark-surface-container': '#1F2624',
+        'dark-surface-container-high': '#29312E',
+        'dark-surface-container-highest': '#343D3A',
+        'dark-on-surface': '#ECEAE3',
+        'dark-surface-variant': '#3F4946',
+        'dark-on-surface-variant': '#BEC9C5',
+        'dark-outline': '#88938F',
+        'dark-outline-variant': '#343D3A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'nav-bubble': '200ms',
+        'drawer-enter': '240ms',
+        'drawer-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'nav-bubble': '0ms',
+        'drawer-enter': '0ms',
+        'drawer-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'nav-bubble': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;family=Commissioner:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .scholr-ambient-bg {
+      background-color: #F7F5F0;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(164, 212, 198, 0.55) 0%, rgba(164, 212, 198, 0) 48%),
+        radial-gradient(circle at 88% 82%, rgba(176, 216, 204, 0.45) 0%, rgba(176, 216, 204, 0) 50%),
+        radial-gradient(circle at 75% 15%, rgba(240, 232, 216, 0.7) 0%, rgba(240, 232, 216, 0) 45%);
+    }
+    .scholr-glass-panel {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 24px 60px -16px rgba(19, 35, 54, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="font-body text-light-on-surface antialiased">
+  <main class="min-h-screen w-full scholr-ambient-bg flex items-center justify-center p-gutter-lg">
+    <section aria-label="Sign in to Scholr" class="scholr-glass-panel w-full max-w-[440px] rounded-xl px-10 py-11 flex flex-col">
+
+      <!-- Brand mark & wordmark -->
+      <div class="flex items-center justify-center gap-2.5 mb-7">
+        <svg width="28" height="24" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+          <path d="M13.2 4.4C10.5 2.7 6.8 2.2 2.5 2.8C1.9 2.9 1.5 3.4 1.5 4V19.6C1.5 20.2 2 20.7 2.6 20.6C6.7 20 10.3 20.5 13.2 22.2V4.4Z" fill="#065F52"></path>
+          <path d="M14.8 4.4C17.5 2.7 21.2 2.2 25.5 2.8C26.1 2.9 26.5 3.4 26.5 4V19.6C26.5 20.2 26 20.7 25.4 20.6C21.3 20 17.7 20.5 14.8 22.2V4.4Z" fill="#065F52" fill-opacity="0.86"></path>
+        </svg>
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tracking-tight">Scholr</span>
+      </div>
+
+      <!-- Heading & subtitle -->
+      <div class="text-center mb-8">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface mb-2">Welcome to Scholr</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant">Find and compare schools in Assam.</p>
+      </div>
+
+      <!-- Form -->
+      <form class="flex flex-col gap-5" onsubmit="return false;">
+        <!-- COMPONENT: input-field-text -->
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5 w-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Email address</span>
+          <input type="email" autocomplete="email" placeholder="Enter your email" class="w-full px-gutter-md py-3 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+
+        <div class="flex flex-col gap-2">
+          <!-- COMPONENT: input-field-password -->
+          <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5 w-full">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Password</span>
+            <div class="relative flex items-center">
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" class="w-full pl-gutter-md pr-11 py-3 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+              <button id="toggle-password" type="button" aria-label="Show password" class="absolute right-3 p-1 rounded-full text-light-on-surface-variant hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+                <span id="toggle-password-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+          <div class="flex justify-end">
+            <a href="#forgot-password" data-design-text-token="label-md" class="font-label text-label-md text-light-primary underline underline-offset-4 hover:opacity-80">Forgot password?</a>
+          </div>
+        </div>
+
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full mt-2 inline-flex items-center justify-center px-gutter-lg py-3.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95 active:scale-[0.99] transition-[transform,opacity] duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
+          <span data-design-text-token="label-lg">Log in</span>
+        </button>
+      </form>
+
+      <!-- Footer link -->
+      <p class="text-center mt-6 font-body text-body-md text-light-on-surface">
+        <span data-design-text-token="body-md">Don’t have an account?</span>
+        <a href="#create-account" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary underline underline-offset-4 ml-1 hover:opacity-80">Create an account</a>
+      </p>
+
+    </section>
+  </main>
+
+  <script>
+    const pwdInput = document.getElementById('login-password');
+    const toggleBtn = document.getElementById('toggle-password');
+    const toggleIcon = document.getElementById('toggle-password-icon');
+    if (toggleBtn && pwdInput && toggleIcon) {
+      toggleBtn.addEventListener('click', () => {
+        const isHidden = pwdInput.type === 'password';
+        pwdInput.type = isHidden ? 'text' : 'password';
+        toggleIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      });
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discover (Filters Open, Mobile) — Scholr</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6bab189fa0e1548e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'mint-glass': '#E3F1EC',
+        'mint-border': '#CBE2DA',
+        'warm-border': '#DDDAD2',
+        'light-primary': '#065F52',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D8EDE6',
+        'light-on-primary-container': '#00382F',
+        'light-secondary': '#505F75',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8EEF5',
+        'light-on-secondary-container': '#132336',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F5F0',
+        'light-on-background': '#132336',
+        'light-surface': '#F7F5F0',
+        'light-surface-dim': '#EAE7DF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F1EB',
+        'light-surface-container': '#ECEAE3',
+        'light-surface-container-high': '#E4E1D9',
+        'light-surface-container-highest': '#DDDAD2',
+        'light-on-surface': '#132336',
+        'light-surface-variant': '#DAE5E1',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#6E7875',
+        'light-outline-variant': '#DDDAD2',
+        'dark-primary': '#8BD4C4',
+        'dark-on-primary': '#00382F',
+        'dark-primary-container': '#065F52',
+        'dark-on-primary-container': '#D8EDE6',
+        'dark-secondary': '#B8C8E1',
+        'dark-on-secondary': '#132336',
+        'dark-secondary-container': '#223145',
+        'dark-on-secondary-container': '#D3E4FD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111615',
+        'dark-on-background': '#ECEAE3',
+        'dark-surface': '#111615',
+        'dark-surface-dim': '#111615',
+        'dark-surface-bright': '#262D2B',
+        'dark-surface-container-lowest': '#0C100F',
+        'dark-surface-container-low': '#181E1C',
+        'dark-surface-container': '#1F2624',
+        'dark-surface-container-high': '#29312E',
+        'dark-surface-container-highest': '#343D3A',
+        'dark-on-surface': '#ECEAE3',
+        'dark-surface-variant': '#3F4946',
+        'dark-on-surface-variant': '#BEC9C5',
+        'dark-outline': '#88938F',
+        'dark-outline-variant': '#343D3A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'nav-bubble': '200ms',
+        'drawer-enter': '240ms',
+        'drawer-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'nav-bubble': '0ms',
+        'drawer-enter': '0ms',
+        'drawer-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'nav-bubble': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;family=Commissioner:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .scholr-sheet-surface {
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(221, 218, 210, 0.9);
+      box-shadow: 0 -16px 40px -12px rgba(19, 35, 54, 0.2);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full flex flex-col relative">
+
+    <!-- Background Peek -->
+    <header class="px-gutter-md pt-4 pb-2 flex items-center justify-between opacity-60">
+      <div class="flex items-center gap-2">
+        <svg width="22" height="19" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+          <path d="M13.2 4.4C10.5 2.7 6.8 2.2 2.5 2.8C1.9 2.9 1.5 3.4 1.5 4V19.6C1.5 20.2 2 20.7 2.6 20.6C6.7 20 10.3 20.5 13.2 22.2V4.4Z" fill="#065F52"></path>
+          <path d="M14.8 4.4C17.5 2.7 21.2 2.2 25.5 2.8C26.1 2.9 26.5 3.4 26.5 4V19.6C26.5 20.2 26 20.7 25.4 20.6C21.3 20 17.7 20.5 14.8 22.2V4.4Z" fill="#065F52" fill-opacity="0.86"></path>
+        </svg>
+        <span class="font-headline text-title-lg text-light-on-surface">Scholr</span>
+      </div>
+      <span class="w-8 h-8 rounded-full bg-mint-glass border border-mint-border flex items-center justify-center font-label text-label-md text-light-primary">A</span>
+    </header>
+
+    <!-- Scrim -->
+    <div class="fixed inset-0 z-30 bg-light-on-surface/30" aria-hidden="true"></div>
+
+    <!-- Bottom Sheet -->
+    <section aria-labelledby="mobile-filters-title" class="scholr-sheet-surface fixed inset-x-0 bottom-0 top-14 z-40 rounded-t-xl flex flex-col overflow-hidden">
+      <!-- Drag handle + Header -->
+      <div class="pt-2.5 pb-3 px-4 border-b border-light-outline-variant shrink-0">
+        <div class="w-10 h-1 rounded-full bg-light-outline-variant mx-auto mb-2.5"></div>
+        <div class="flex items-center justify-between">
+          <h1 id="mobile-filters-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Filters</h1>
+          <button type="button" aria-label="Close filters" class="p-1.5 rounded-full text-light-on-surface hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Filter List -->
+      <div class="flex-1 overflow-y-auto px-4 py-4 pb-24 flex flex-col gap-5">
+
+        <!-- 1. Location -->
+        <div class="flex flex-col gap-2.5">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Location</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <select aria-label="City" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+              <option selected>Guwahati</option>
+              <option>Nagaon</option>
+              <option>Tezpur</option>
+            </select>
+            <input type="text" placeholder="Locality" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+          </div>
+        </div>
+
+        <hr class="border-light-outline-variant/60">
+
+        <!-- 2. Academics -->
+        <div class="flex flex-col gap-3">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Academics</h2>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" aria-pressed="true" class="px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary border border-light-primary font-label text-label-sm">CBSE</button>
+            <button type="button" aria-pressed="false" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">SEBA / AHSEC</button>
+            <button type="button" aria-pressed="false" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">ICSE / ISC</button>
+            <button type="button" aria-pressed="false" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">IB</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select aria-label="Admission class" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+              <option>All classes</option>
+              <option>Nursery</option>
+              <option>Class 1</option>
+              <option selected>Class 11</option>
+              <option>Class 12</option>
+            </select>
+            <select aria-label="Medium of instruction" class="w-full px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md">
+              <option selected>English</option>
+              <option>Assamese</option>
+              <option>Hindi</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="border-light-outline-variant/60">
+
+        <!-- 3. Streams -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Streams</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">For Class 11–12</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Science</button>
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Commerce</button>
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Arts</button>
+          </div>
+        </div>
+
+        <hr class="border-light-outline-variant/60">
+
+        <!-- 4. Annual tuition -->
+        <div class="flex flex-col gap-2.5">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Annual tuition</h2>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Under ₹50,000</button>
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">₹50,000 – ₹1,00,000</button>
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Above ₹1,00,000</button>
+          </div>
+          <label class="flex items-center gap-2.5">
+            <input type="checkbox" checked class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Include schools with unpublished fees</span>
+          </label>
+        </div>
+
+        <hr class="border-light-outline-variant/60">
+
+        <!-- 5. Admissions -->
+        <div class="flex flex-col gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Admissions</h2>
+          <label class="flex items-center gap-2.5">
+            <input type="checkbox" class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Open for Class 11 (where confirmed)</span>
+          </label>
+        </div>
+
+        <hr class="border-light-outline-variant/60">
+
+        <!-- 6. School type -->
+        <div class="flex flex-col gap-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">School type</h2>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Co-ed</button>
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Boys</button>
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Girls</button>
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Day school</button>
+            <button type="button" class="px-3 py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Boarding</button>
+          </div>
+        </div>
+
+        <hr class="border-light-outline-variant/60">
+
+        <!-- 7. Facilities -->
+        <div class="flex flex-col gap-2 pb-2">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Facilities</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2">
+              <input type="checkbox" class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Bus transport</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Sports</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Science labs</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Computer labs</span>
+            </label>
+            <label class="flex items-center gap-2 col-span-2">
+              <input type="checkbox" class="w-4 h-4 rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Accessibility features</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Pinned Footer -->
+      <footer class="px-4 py-3.5 border-t border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-between gap-3 shrink-0">
+        <button type="button" class="px-4 py-2.5 rounded border border-light-outline-variant text-light-on-surface font-label text-label-md">
+          <span data-design-text-token="label-md">Clear all</span>
+        </button>
+        <button type="button" class="flex-1 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm">
+          <span data-design-text-token="label-lg">Show 12 schools</span>
+        </button>
+      </footer>
+    </section>
+  </div>
+
+
+</body></html>

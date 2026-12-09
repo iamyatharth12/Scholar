@@ -1,0 +1,6 @@
+{
+  "name": "Scholr",
+  "description": "Find and compare schools across Assam by city, board, classes, fees, and facilities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discover (Mobile) — Scholr</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6bab189fa0e1548e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'mint-glass': '#E3F1EC',
+        'mint-border': '#CBE2DA',
+        'warm-border': '#DDDAD2',
+        'light-primary': '#065F52',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D8EDE6',
+        'light-on-primary-container': '#00382F',
+        'light-secondary': '#505F75',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8EEF5',
+        'light-on-secondary-container': '#132336',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F5F0',
+        'light-on-background': '#132336',
+        'light-surface': '#F7F5F0',
+        'light-surface-dim': '#EAE7DF',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F1EB',
+        'light-surface-container': '#ECEAE3',
+        'light-surface-container-high': '#E4E1D9',
+        'light-surface-container-highest': '#DDDAD2',
+        'light-on-surface': '#132336',
+        'light-surface-variant': '#DAE5E1',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#6E7875',
+        'light-outline-variant': '#DDDAD2',
+        'dark-primary': '#8BD4C4',
+        'dark-on-primary': '#00382F',
+        'dark-primary-container': '#065F52',
+        'dark-on-primary-container': '#D8EDE6',
+        'dark-secondary': '#B8C8E1',
+        'dark-on-secondary': '#132336',
+        'dark-secondary-container': '#223145',
+        'dark-on-secondary-container': '#D3E4FD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111615',
+        'dark-on-background': '#ECEAE3',
+        'dark-surface': '#111615',
+        'dark-surface-dim': '#111615',
+        'dark-surface-bright': '#262D2B',
+        'dark-surface-container-lowest': '#0C100F',
+        'dark-surface-container-low': '#181E1C',
+        'dark-surface-container': '#1F2624',
+        'dark-surface-container-high': '#29312E',
+        'dark-surface-container-highest': '#343D3A',
+        'dark-on-surface': '#ECEAE3',
+        'dark-surface-variant': '#3F4946',
+        'dark-on-surface-variant': '#BEC9C5',
+        'dark-outline': '#88938F',
+        'dark-outline-variant': '#343D3A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Crimson Pro"', 'sans-serif'],
+        'headline': ['"Crimson Pro"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'nav-bubble': '200ms',
+        'drawer-enter': '240ms',
+        'drawer-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'nav-bubble': '0ms',
+        'drawer-enter': '0ms',
+        'drawer-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'nav-bubble': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'drawer-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&amp;family=Commissioner:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .scholr-glass-capsule {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 12px 32px -8px rgba(19, 35, 54, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .scholr-glass-search {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(232, 243, 239, 0.56) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 28px -12px rgba(19, 35, 54, 0.08);
+    }
+    .scholr-nav-bubble {
+      background: linear-gradient(180deg, rgba(227, 241, 236, 0.96) 0%, rgba(210, 234, 225, 0.92) 100%);
+      border: 1px solid rgba(203, 226, 218, 0.95);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen w-full flex flex-col">
+
+    <!-- Slim Top Row -->
+    <header class="px-gutter-md pt-4 pb-2 flex items-center justify-between">
+      <a href="#discover" class="flex items-center gap-2">
+        <svg width="22" height="19" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+          <path d="M13.2 4.4C10.5 2.7 6.8 2.2 2.5 2.8C1.9 2.9 1.5 3.4 1.5 4V19.6C1.5 20.2 2 20.7 2.6 20.6C6.7 20 10.3 20.5 13.2 22.2V4.4Z" fill="#065F52"></path>
+          <path d="M14.8 4.4C17.5 2.7 21.2 2.2 25.5 2.8C26.1 2.9 26.5 3.4 26.5 4V19.6C26.5 20.2 26 20.7 25.4 20.6C21.3 20 17.7 20.5 14.8 22.2V4.4Z" fill="#065F52" fill-opacity="0.86"></path>
+        </svg>
+        <span data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Scholr</span>
+      </a>
+      <button type="button" aria-label="Account menu" class="flex items-center gap-1 rounded-full">
+        <span class="w-8 h-8 rounded-full bg-mint-glass border border-mint-border flex items-center justify-center font-label text-label-md text-light-primary">A</span>
+        <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+      </button>
+    </header>
+
+    <!-- Main Content (with bottom clearance for floating capsule) -->
+    <main class="w-full px-gutter-md pt-3 pb-28 flex flex-col gap-5">
+
+      <!-- 1. Compact Heading -->
+      <h1 data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-light-on-surface">Find a school in Assam</h1>
+
+      <!-- 2 & 3. Stacked Frosted Search Panel + Scrollable City Chips -->
+      <section aria-label="Search schools" class="scholr-glass-search rounded-lg p-3.5 flex flex-col gap-2.5">
+        <label class="relative flex items-center w-full">
+          <span class="sr-only">School name or locality</span>
+          <span class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-[20px] pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="School name or locality" class="w-full pl-10 pr-3 py-2.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none">
+        </label>
+
+        <select aria-label="Select city" class="w-full px-3.5 py-2.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none">
+          <option value>Select city</option>
+          <option value="guwahati">Guwahati</option>
+          <option value="nagaon">Nagaon</option>
+          <option value="tezpur">Tezpur</option>
+          <option value="jorhat">Jorhat</option>
+          <option value="dibrugarh">Dibrugarh</option>
+        </select>
+
+        <button type="button" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm active:scale-[0.99] transition-[transform,opacity] duration-state-change">
+          <span data-design-text-token="label-lg">Search</span>
+        </button>
+
+        <!-- Scrollable City Chips -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+          <button type="button" class="shrink-0 px-3.5 py-1 rounded-full bg-light-surface-container-lowest/90 border border-light-outline-variant text-light-on-surface font-label text-label-sm">Guwahati</button>
+          <button type="button" class="shrink-0 px-3.5 py-1 rounded-full bg-light-surface-container-lowest/90 border border-light-outline-variant text-light-on-surface font-label text-label-sm">Nagaon</button>
+          <button type="button" class="shrink-0 px-3.5 py-1 rounded-full bg-light-surface-container-lowest/90 border border-light-outline-variant text-light-on-surface font-label text-label-sm">Tezpur</button>
+          <button type="button" class="shrink-0 px-3.5 py-1 rounded-full bg-light-surface-container-lowest/90 border border-light-outline-variant text-light-on-surface font-label text-label-sm">Jorhat</button>
+          <button type="button" class="shrink-0 px-3.5 py-1 rounded-full bg-light-surface-container-lowest/90 border border-light-outline-variant text-light-on-surface font-label text-label-sm">Dibrugarh</button>
+        </div>
+      </section>
+
+      <!-- 4. Browse Schools + Filters & Sort -->
+      <section aria-label="Browse schools" class="flex flex-col gap-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Browse schools</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+              <span data-design-text-token="label-sm">Filters</span>
+            </button>
+            <select aria-label="Sort by" class="px-2.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm focus:border-light-primary focus-visible:ring-2 focus-visible:ring-light-primary focus:outline-none">
+              <option>Sort by</option>
+              <option>Name (A–Z)</option>
+              <option>City</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 5. One-column School Cards -->
+        <div class="grid grid-cols-1 gap-4">
+
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden shadow-sm">
+            <div class="aspect-[16/9] w-full bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBT2ZuxGW0OcVcS7M992m0-FKBHJwMJL1XUnf4WBteL5Gbzjn19xQnv7rRbyU3LgJRfcjDTykzRTGKUH8xz8Vkl8Z2xnBN7lL1P9EbIfKjoAgGR0GnUNh_XgRGdaUNMZUIYHde-U-Tjm1mniNtPjPkY3PcI0NKl48f0mxY7_vMpUKNOqjWpCkHVTLL3ZhwWcf4NFkagGuwwboRTDCPNF1N7Eij_6x0-lHLTiqDh7IoKak1OTUPedML3Fxc9" alt="Don Bosco School campus in Guwahati" class="w-full h-full object-cover" data-stitch-original-src="4ff26fe495a63fc8===../../images/campus_don_bosco.jpg">
+            </div>
+            <div class="p-4 flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Don Bosco School</h3>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant flex items-center gap-1 mt-0.5">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+                    <span>Panbazar, Guwahati</span>
+                  </p>
+                </div>
+                <button type="button" aria-label="Save Don Bosco School" class="p-1.5 rounded-full text-light-on-surface">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark_border</span>
+                </button>
+              </div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">CBSE · Classes 1–12</p>
+              <footer class="pt-2 border-t border-light-outline-variant/60">
+                <button type="button" class="inline-flex items-center gap-1.5 text-light-primary font-label text-label-md">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">compare_arrows</span>
+                  <span data-design-text-token="label-md">Compare</span>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden shadow-sm">
+            <div class="aspect-[16/9] w-full bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBRd709evLL_eP1QZg_HX_pBz8Eb9QQ7Zt0ERar4PbMQUX-qG9kxFpEA05vWooDClukcoH5fJ5bpHlh6LhgjQZLXTkdCF7IxMRmO_9xsu_WgmRttH83NaSIG3RbeiiOoMVazt-d44eLSD8q8v_mHtYcdiqfDEHH1OFSBsJMqRNaXS3raw-dTjOT34jzAtjM-TB6FesFCs5nkOCCUWG9egfb7FHzPGv6R7XCgVLU61_mWORqLsM" alt="NPS International School campus in Guwahati" class="w-full h-full object-cover" data-stitch-original-src="ad701196d28381a6===../../images/campus_nps.jpg">
+            </div>
+            <div class="p-4 flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">NPS International School</h3>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant flex items-center gap-1 mt-0.5">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+                    <span>Betkuchi, Guwahati</span>
+                  </p>
+                </div>
+                <button type="button" aria-label="Save NPS International School" class="p-1.5 rounded-full text-light-on-surface">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark_border</span>
+                </button>
+              </div>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">CBSE · Nursery–Class 12</p>
+              <footer class="pt-2 border-t border-light-outline-variant/60">
+                <button type="button" class="inline-flex items-center gap-1.5 text-light-primary font-label text-label-md">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">compare_arrows</span>
+                  <span data-design-text-token="label-md">Compare</span>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Bottom Glass Capsule -->
+    <nav aria-label="Primary navigation" class="fixed bottom-4 left-4 right-4 z-30 scholr-glass-capsule rounded-full p-1.5 grid grid-cols-3 gap-1">
+      <button type="button" aria-current="page" class="scholr-nav-bubble flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-light-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">explore</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Discover</span>
+      </button>
+      <button type="button" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">compare_arrows</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Compare</span>
+      </button>
+      <button type="button" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-light-on-surface">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark_border</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Saved</span>
+      </button>
+    </nav>
+  </div>
+
+
+</body></html>
