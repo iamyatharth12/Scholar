@@ -88,7 +88,7 @@ export const ModerationView: React.FC<ModerationViewProps> = ({
           Moderator access required
         </h2>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
-          Sign in with an account assigned the moderator role in Supabase to inspect pending submissions and reports.
+          Sign in with a moderator account to review pending submissions and reports.
         </p>
         <button
           type="button"

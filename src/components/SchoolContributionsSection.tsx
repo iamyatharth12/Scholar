@@ -889,14 +889,14 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
         {!user ? (
           <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Sign in with your Scholar account to rate and review {schoolName}.
+              Sign in to write a review.
             </p>
             <button
               type="button"
               onClick={onRequireLogin}
               className="px-4 py-2 min-h-[40px] rounded-[12px] bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 whitespace-nowrap"
             >
-              Sign in to review
+              Sign in
             </button>
           </div>
         ) : ownReview && !editingReview ? (
@@ -1338,14 +1338,14 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
           {!user ? (
             <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
               <p className="font-body text-body-md text-light-on-surface-variant">
-                Sign in to upload campus photos for {schoolName}.
+                Sign in to upload photos.
               </p>
               <button
                 type="button"
                 onClick={onRequireLogin}
                 className="px-4 py-2 min-h-[40px] rounded-[12px] bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 whitespace-nowrap"
               >
-                Sign in to upload
+                Sign in
               </button>
             </div>
           ) : (
@@ -1529,6 +1529,21 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
           </button>
         )}
       </div>
+
+      {!user && (
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Sign in to submit faculty updates.
+          </p>
+          <button
+            type="button"
+            onClick={onRequireLogin}
+            className="px-4 py-2 min-h-[40px] rounded-[12px] bg-light-primary text-light-on-primary font-label text-label-md hover:opacity-95 whitespace-nowrap"
+          >
+            Sign in
+          </button>
+        </div>
+      )}
 
       {/* Staff / Moderator Faculty Submission Form */}
       {canSubmitFaculty && facultyFormOpen && (

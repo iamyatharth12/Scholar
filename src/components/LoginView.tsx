@@ -31,7 +31,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
       .then((status) => {
         if (active) setAuthConfigured(status.authConfigured);
       })
-      .catch(() => {
+      .catch((err) => {
+        console.error('[auth] Failed to check sign-in availability:', err);
         if (active) setAuthConfigured(false);
       });
     return () => {
@@ -81,7 +82,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
       if (err instanceof AuthApiError) {
         setError(err.message);
       } else {
-        setError('Unable to reach authentication service. Please try again.');
+        console.error('[auth] Unexpected sign-in error:', err);
+        setError(
+          mode === 'login'
+            ? 'Couldn’t sign you in. Try again.'
+            : 'Couldn’t create your account. Try again.',
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -101,11 +107,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
       const msg = await requestPasswordReset(trimmedEmail);
       setNotice(msg);
     } catch (err) {
-      setError(
-        err instanceof AuthApiError
-          ? err.message
-          : 'Could not send password reset email.',
-      );
+      if (err instanceof AuthApiError) {
+        setError(err.message);
+      } else {
+        console.error('[auth] Unexpected password reset error:', err);
+        setError('Couldn’t send the password reset link. Try again.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -148,7 +155,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
             {mode === 'login' ? 'Sign in to Scholar' : 'Create your account'}
           </h1>
           <p className="font-body text-body-md md:text-body-lg text-light-on-surface-variant">
-            Sign in with Supabase Auth to submit school reviews, campus photos, and faculty updates.
+            Sign in to upload campus photos, write school reviews, and submit faculty updates.
           </p>
         </div>
 
@@ -157,9 +164,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
             role="status"
             className="mb-4 px-3.5 py-2.5 rounded-[14px] bg-amber-50 border border-amber-200 text-amber-950 font-body text-body-md"
           >
-            Supabase Auth is not connected on this server yet. Add{' '}
-            <span className="font-label">SUPABASE_URL</span> and{' '}
-            <span className="font-label">SUPABASE_ANON_KEY</span> in Settings → Secrets to enable verified accounts and contributions.
+            Sign-in is currently unavailable. Please try again later.
           </div>
         )}
 

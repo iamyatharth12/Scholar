@@ -32,13 +32,27 @@ export function clearAuthTokens(): void {
   inMemoryRefreshToken = null;
 }
 
+const TECHNICAL_ERROR_PATTERN =
+  /supabase|postgres|pgrst|jwt|token|gotrue|failed to fetch|networkerror|unexpected token|econnrefused|sql|rls|env|secret/i;
+
+function sanitizeUserAuthMessage(raw: string, fallback: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed || TECHNICAL_ERROR_PATTERN.test(trimmed)) {
+    if (trimmed) {
+      console.error('[authApi] Suppressed technical auth error:', trimmed);
+    }
+    return fallback;
+  }
+  return trimmed;
+}
+
 function parseErrorBody(payload: unknown, fallback: string): { message: string; code: string } {
   if (payload && typeof payload === 'object') {
     const record = payload as Record<string, unknown>;
     const errVal = record.error;
     if (typeof errVal === 'string' && errVal.trim()) {
       return {
-        message: errVal.trim(),
+        message: sanitizeUserAuthMessage(errVal, fallback),
         code: typeof record.code === 'string' ? record.code : 'AUTH_ERROR',
       };
     }
@@ -46,7 +60,7 @@ function parseErrorBody(payload: unknown, fallback: string): { message: string; 
       const nested = errVal as Record<string, unknown>;
       if (typeof nested.message === 'string' && nested.message.trim()) {
         return {
-          message: nested.message.trim(),
+          message: sanitizeUserAuthMessage(nested.message, fallback),
           code: typeof nested.code === 'string' ? nested.code : 'AUTH_ERROR',
         };
       }
@@ -68,7 +82,7 @@ export async function fetchAuthStatus(): Promise<AuthStatusResponse> {
   const res = await fetch('/api/auth', { method: 'GET', headers });
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
-    const parsed = parseErrorBody(payload, 'Could not verify session.');
+    const parsed = parseErrorBody(payload, 'Couldn’t check your sign-in status.');
     throw new AuthApiError(parsed.message, res.status, parsed.code);
   }
   return payload as AuthStatusResponse;
@@ -85,7 +99,7 @@ export async function loginWithSupabase(
   });
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
-    const parsed = parseErrorBody(payload, 'Sign in failed.');
+    const parsed = parseErrorBody(payload, 'Couldn’t sign you in. Try again.');
     throw new AuthApiError(parsed.message, res.status, parsed.code);
   }
   const data = payload as {
@@ -115,7 +129,7 @@ export async function signUpWithSupabase(
   });
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
-    const parsed = parseErrorBody(payload, 'Account creation failed.');
+    const parsed = parseErrorBody(payload, 'Couldn’t create your account. Try again.');
     throw new AuthApiError(parsed.message, res.status, parsed.code);
   }
   const data = payload as {
@@ -162,7 +176,10 @@ export async function requestPasswordReset(email: string): Promise<string> {
   });
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
-    const parsed = parseErrorBody(payload, 'Could not request password reset.');
+    const parsed = parseErrorBody(
+      payload,
+      'Couldn’t send the password reset link. Try again.',
+    );
     throw new AuthApiError(parsed.message, res.status, parsed.code);
   }
   return (payload as { message?: string })?.message || 'Password reset instructions sent.';

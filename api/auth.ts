@@ -24,6 +24,113 @@ function validateEmail(raw: unknown): string {
   return email;
 }
 
+function mapProviderAuthError(
+  action: 'login' | 'signup' | 'refresh' | 'reset-password',
+  error: { message?: string; code?: string; status?: number } | null | undefined,
+): { status: number; message: string; code: string } {
+  const rawMessage = (error?.message ?? '').toLowerCase();
+  const rawCode = (error?.code ?? '').toLowerCase();
+  const status = typeof error?.status === 'number' ? error.status : 0;
+
+  if (error) {
+    console.error(`[api/auth] ${action} failed:`, {
+      status: error.status,
+      code: error.code,
+      message: error.message,
+    });
+  }
+
+  if (
+    status === 429 ||
+    rawCode.includes('rate_limit') ||
+    rawMessage.includes('too many requests') ||
+    rawMessage.includes('rate limit')
+  ) {
+    return {
+      status: 429,
+      message: 'Too many attempts. Please wait a moment and try again.',
+      code: 'RATE_LIMITED',
+    };
+  }
+
+  if (action === 'login') {
+    if (
+      rawCode.includes('email_not_confirmed') ||
+      rawMessage.includes('email not confirmed')
+    ) {
+      return {
+        status: 401,
+        message: 'Please confirm your email address before signing in.',
+        code: 'EMAIL_NOT_CONFIRMED',
+      };
+    }
+    if (
+      rawCode.includes('invalid_credentials') ||
+      rawMessage.includes('invalid login credentials') ||
+      rawMessage.includes('invalid credentials')
+    ) {
+      return {
+        status: 401,
+        message: 'Incorrect email or password. Try again.',
+        code: 'INVALID_CREDENTIALS',
+      };
+    }
+    return {
+      status: 401,
+      message: 'Couldn’t sign you in. Try again.',
+      code: 'LOGIN_FAILED',
+    };
+  }
+
+  if (action === 'signup') {
+    if (
+      rawCode.includes('user_already_exists') ||
+      rawCode.includes('email_exists') ||
+      rawMessage.includes('already registered') ||
+      rawMessage.includes('already exists')
+    ) {
+      return {
+        status: 409,
+        message: 'An account with this email already exists. Try signing in instead.',
+        code: 'ACCOUNT_EXISTS',
+      };
+    }
+    if (rawCode.includes('weak_password') || rawMessage.includes('weak password')) {
+      return {
+        status: 400,
+        message: 'Please choose a stronger password.',
+        code: 'WEAK_PASSWORD',
+      };
+    }
+    if (rawCode.includes('email_address_invalid') || rawMessage.includes('invalid email')) {
+      return {
+        status: 400,
+        message: 'Please enter a valid email address.',
+        code: 'INVALID_EMAIL',
+      };
+    }
+    return {
+      status: 400,
+      message: 'Couldn’t create your account. Try again.',
+      code: 'SIGNUP_FAILED',
+    };
+  }
+
+  if (action === 'refresh') {
+    return {
+      status: 401,
+      message: 'Your session expired. Please sign in again.',
+      code: 'SESSION_EXPIRED',
+    };
+  }
+
+  return {
+    status: 400,
+    message: 'Couldn’t send the password reset link. Try again.',
+    code: 'RESET_FAILED',
+  };
+}
+
 export default async function handler(req: ApiRequest, res: ServerResponse) {
   try {
     if (req.method === 'GET') {
@@ -62,10 +169,13 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
 
     const client = createAnonSupabaseClient();
     if (!client) {
+      console.warn(
+        '[api/auth] Auth backend is not configured on this server (missing SUPABASE_URL or SUPABASE_ANON_KEY).',
+      );
       throw new HttpError(
         503,
-        'Supabase Auth is not configured on the server yet. Add SUPABASE_URL and SUPABASE_ANON_KEY in Settings → Secrets to enable real sign-in and school contributions.',
-        'SUPABASE_AUTH_UNCONFIGURED',
+        'Sign-in is currently unavailable. Please try again later.',
+        'AUTH_UNAVAILABLE',
       );
     }
 
@@ -82,11 +192,8 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
 
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error || !data.session || !data.user) {
-        throw new HttpError(
-          401,
-          error?.message || 'Invalid email or password.',
-          'INVALID_CREDENTIALS',
-        );
+        const mapped = mapProviderAuthError('login', error);
+        throw new HttpError(mapped.status, mapped.message, mapped.code);
       }
 
       const roles = await resolveUserRoles(data.user.id, data.session.access_token);
@@ -134,11 +241,8 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
       });
 
       if (error || !data.user) {
-        throw new HttpError(
-          400,
-          error?.message || 'Could not create your account.',
-          'SIGNUP_FAILED',
-        );
+        const mapped = mapProviderAuthError('signup', error);
+        throw new HttpError(mapped.status, mapped.message, mapped.code);
       }
 
       if (!data.session) {
@@ -178,7 +282,8 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
         refresh_token: refreshToken,
       });
       if (error || !data.session || !data.user) {
-        throw new HttpError(401, 'Session expired. Please sign in again.', 'SESSION_EXPIRED');
+        const mapped = mapProviderAuthError('refresh', error);
+        throw new HttpError(mapped.status, mapped.message, mapped.code);
       }
 
       const roles = await resolveUserRoles(data.user.id, data.session.access_token);
@@ -201,7 +306,8 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
       const email = validateEmail(body.email);
       const { error } = await client.auth.resetPasswordForEmail(email);
       if (error) {
-        throw new HttpError(400, error.message, 'RESET_FAILED');
+        const mapped = mapProviderAuthError('reset-password', error);
+        throw new HttpError(mapped.status, mapped.message, mapped.code);
       }
       sendJson(res, 200, {
         ok: true,
@@ -210,7 +316,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
       return;
     }
 
-    throw new HttpError(400, 'Unsupported auth action.', 'INVALID_ACTION');
+    throw new HttpError(400, 'Couldn’t process that request. Try again.', 'INVALID_ACTION');
   } catch (err) {
     handleApiError(res, err, '/api/auth');
   }

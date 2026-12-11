@@ -22,8 +22,104 @@ import {
 
 export const PAGE_SIZE = 24;
 
-export const SCHOOL_CARD_COLUMNS =
-  'id,name,locality,city,board,classes_label,image_url,fallback_image_url';
+// Minimal columns selected from Supabase public.schools for Discover cards (never SELECT *)
+export const SCHOOL_CARD_COLUMNS = 'id,name,city,location,board,fees,rating';
+
+const LOCAL_CAMPUS_IMAGES: readonly string[] = [
+  '/images/campus_don_bosco_1796824770452.jpg',
+  '/images/campus_sanskriti_1796824792634.jpg',
+  '/images/campus_faculty_guwahati_1796824804160.jpg',
+  '/images/campus_maria_guwahati_1796824817665.jpg',
+  '/images/campus_royal_global_1796824829273.jpg',
+  '/images/campus_dps_guwahati_1796824841881.jpg',
+  '/images/campus_south_point_1796824854325.jpg',
+  '/images/campus_sarala_birla_1796824869217.jpg',
+  '/images/campus_nagaon_1796824898115.jpg',
+  '/images/campus_tezpur_1796824912302.jpg',
+  '/images/campus_jorhat_1796824926520.jpg',
+  '/images/campus_dibrugarh_1796824938025.jpg',
+];
+
+function pickCampusImageForRow(id: string, name: string, city: string): string {
+  const n = name.toLowerCase();
+  if (n.includes('don bosco')) return '/images/campus_don_bosco_1796824770452.jpg';
+  if (n.includes('sanskriti')) return '/images/campus_sanskriti_1796824792634.jpg';
+  if (n.includes('faculty')) return '/images/campus_faculty_guwahati_1796824804160.jpg';
+  if (n.includes('maria')) return '/images/campus_maria_guwahati_1796824817665.jpg';
+  if (n.includes('royal global')) return '/images/campus_royal_global_1796824829273.jpg';
+  if (n.includes('delhi public') || n.includes('dps')) return '/images/campus_dps_guwahati_1796824841881.jpg';
+  if (n.includes('south point')) return '/images/campus_south_point_1796824854325.jpg';
+  if (n.includes('sarala birla')) return '/images/campus_sarala_birla_1796824869217.jpg';
+
+  const c = city.toLowerCase();
+  if (c.includes('nagaon')) return '/images/campus_nagaon_1796824898115.jpg';
+  if (c.includes('tezpur')) return '/images/campus_tezpur_1796824912302.jpg';
+  if (c.includes('jorhat')) return '/images/campus_jorhat_1796824926520.jpg';
+  if (c.includes('dibrugarh')) return '/images/campus_dibrugarh_1796824938025.jpg';
+
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return LOCAL_CAMPUS_IMAGES[hash % LOCAL_CAMPUS_IMAGES.length];
+}
+
+function normalizeBoardLabel(raw: unknown): BoardType {
+  const val = String(raw ?? '').trim();
+  const lower = val.toLowerCase();
+  if (lower.includes('icse') || lower.includes('isc')) return 'ICSE / ISC';
+  if (lower.includes('seba') || lower.includes('ahsec') || lower.includes('state')) {
+    return 'SEBA / AHSEC';
+  }
+  if (lower === 'ib' || lower.includes('international baccalaureate')) return 'IB';
+  return 'CBSE';
+}
+
+function expandBoardFilterValues(boards: BoardType[]): string[] {
+  const set = new Set<string>();
+  for (const board of boards) {
+    set.add(board);
+    if (board === 'ICSE / ISC') {
+      set.add('ICSE');
+      set.add('ISC');
+      set.add('CISCE');
+    } else if (board === 'SEBA / AHSEC') {
+      set.add('SEBA');
+      set.add('AHSEC');
+      set.add('State Board');
+    }
+  }
+  return Array.from(set);
+}
+
+function parseTuitionRangeFromFees(feesRaw: unknown): {
+  min: number | null;
+  max: number | null;
+  label: string;
+} {
+  const str = typeof feesRaw === 'string' ? feesRaw.trim() : '';
+  if (!str) {
+    return { min: null, max: null, label: 'Fee schedule unpublished' };
+  }
+  const matches = str.match(/\d[\d,]*/g);
+  if (matches && matches.length > 0) {
+    const nums = matches
+      .map((m) => Number.parseInt(m.replace(/,/g, ''), 10))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    if (nums.length >= 2) {
+      return { min: nums[0], max: nums[1], label: `${str} / yr` };
+    }
+    if (nums.length === 1) {
+      return { min: nums[0], max: nums[0], label: `${str} / yr` };
+    }
+  }
+  return { min: null, max: null, label: str };
+}
+
+function isInvalidUuidInputError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === '22P02' || (error.message ?? '').toLowerCase().includes('invalid input syntax for type uuid');
+}
 
 export interface SchoolsQueryInput {
   page: number;
@@ -292,56 +388,102 @@ export function toSchoolCardSummary(school: School): SchoolCardSummary {
 }
 
 function mapSupabaseRowToSchoolCard(row: Record<string, unknown>): SchoolCardSummary {
-  const fallbackImg = '/images/campus_faculty_guwahati_1796824804160.jpg';
+  const id = String(row.id);
+  const name = String(row.name ?? '');
+  const city = String(row.city ?? 'Guwahati') as CityName;
+  const locality = String(row.locality ?? row.location ?? city);
+  const board = normalizeBoardLabel(row.board);
+  const defaultImg = pickCampusImageForRow(id, name, city);
+  const rawClasses = row.classes_label ?? row.classesLabel;
+  const classesLabel = rawClasses ? String(rawClasses) : `${board} · Nursery–Class 12`;
+  const imageUrl = sanitizeImageUrl(row.image_url ?? row.imageUrl, defaultImg);
+  const fallbackImageUrl = sanitizeImageUrl(
+    row.fallback_image_url ?? row.fallbackImageUrl,
+    defaultImg,
+  );
   return {
-    id: String(row.id),
-    name: String(row.name ?? ''),
-    locality: String(row.locality ?? ''),
-    city: String(row.city ?? 'Guwahati') as CityName,
-    board: String(row.board ?? 'CBSE') as BoardType,
-    classesLabel: String(row.classes_label ?? row.classesLabel ?? ''),
-    imageUrl: sanitizeImageUrl(row.image_url ?? row.imageUrl, fallbackImg),
-    fallbackImageUrl: sanitizeImageUrl(row.fallback_image_url ?? row.fallbackImageUrl, fallbackImg),
+    id,
+    name,
+    locality,
+    city,
+    board,
+    classesLabel,
+    imageUrl,
+    fallbackImageUrl,
   };
 }
 
 function mapSupabaseRowToSchool(row: Record<string, unknown>): School {
-  const fallbackImg = '/images/campus_faculty_guwahati_1796824804160.jpg';
+  const card = mapSupabaseRowToSchoolCard(row);
   const facilitiesRaw = (row.facilities as Record<string, boolean> | undefined) ?? {};
+  const parsedFees = parseTuitionRangeFromFees(row.fees);
+  const annualTuitionMin =
+    row.annual_tuition_min !== undefined
+      ? (row.annual_tuition_min as number | null)
+      : row.annualTuitionMin !== undefined
+        ? (row.annualTuitionMin as number | null)
+        : parsedFees.min;
+  const annualTuitionMax =
+    row.annual_tuition_max !== undefined
+      ? (row.annual_tuition_max as number | null)
+      : row.annualTuitionMax !== undefined
+        ? (row.annualTuitionMax as number | null)
+        : parsedFees.max;
+  const tuitionLabel = String(
+    row.tuition_label ?? row.tuitionLabel ?? parsedFees.label,
+  );
+
+  const admissionsOpenFor = Array.isArray(row.admissions_open_for)
+    ? (row.admissions_open_for as School['admissionsOpenFor'])
+    : Array.isArray(row.admissionsOpenFor)
+      ? (row.admissionsOpenFor as School['admissionsOpenFor'])
+      : row.admissions_open === true
+        ? (['Nursery', 'Class 1', 'Class 6', 'Class 9', 'Class 11'] as School['admissionsOpenFor'])
+        : [];
+
+  const summaryParts = [
+    typeof row.summary === 'string' && row.summary.trim() ? row.summary.trim() : null,
+    typeof row.admission_notes === 'string' && row.admission_notes.trim()
+      ? row.admission_notes.trim()
+      : null,
+    typeof row.data_notes === 'string' && row.data_notes.trim() ? row.data_notes.trim() : null,
+  ].filter(Boolean);
+  const summary =
+    summaryParts.length > 0
+      ? summaryParts.join(' ')
+      : `${card.name} is a ${card.board} school located in ${card.locality}, ${card.city}, Assam.`;
+
+  const ratingNum = typeof row.rating === 'number' ? row.rating : null;
+
   return {
-    id: String(row.id),
-    name: String(row.name ?? ''),
-    locality: String(row.locality ?? ''),
-    city: String(row.city ?? 'Guwahati') as CityName,
-    board: String(row.board ?? 'CBSE') as BoardType,
-    classesLabel: String(row.classes_label ?? row.classesLabel ?? ''),
-    admissionClasses: (row.admission_classes ?? row.admissionClasses ?? []) as School['admissionClasses'],
+    ...card,
+    admissionClasses: (row.admission_classes ??
+      row.admissionClasses ??
+      ['Nursery', 'Class 1', 'Class 6', 'Class 9', 'Class 11']) as School['admissionClasses'],
     medium: String(row.medium ?? 'English') as MediumType,
-    streams: (row.streams ?? []) as StreamType[],
-    annualTuitionMin:
-      row.annual_tuition_min !== undefined
-        ? (row.annual_tuition_min as number | null)
-        : ((row.annualTuitionMin as number | null) ?? null),
-    annualTuitionMax:
-      row.annual_tuition_max !== undefined
-        ? (row.annual_tuition_max as number | null)
-        : ((row.annualTuitionMax as number | null) ?? null),
-    tuitionLabel: String(row.tuition_label ?? row.tuitionLabel ?? 'Fee schedule unpublished'),
-    admissionsOpenFor: (row.admissions_open_for ?? row.admissionsOpenFor ?? []) as School['admissionsOpenFor'],
-    schoolTypes: (row.school_types ?? row.schoolTypes ?? []) as SchoolTypeTag[],
+    streams: (row.streams ?? ['Science', 'Commerce', 'Arts']) as StreamType[],
+    annualTuitionMin,
+    annualTuitionMax,
+    tuitionLabel,
+    admissionsOpenFor,
+    schoolTypes: (row.school_types ?? row.schoolTypes ?? ['Co-ed', 'Day school']) as SchoolTypeTag[],
     facilities: {
-      bus: Boolean(row.facility_bus ?? facilitiesRaw.bus),
-      sports: Boolean(row.facility_sports ?? facilitiesRaw.sports),
-      scienceLabs: Boolean(row.facility_science_labs ?? facilitiesRaw.scienceLabs),
-      computerLabs: Boolean(row.facility_computer_labs ?? facilitiesRaw.computerLabs),
-      accessibility: Boolean(row.facility_accessibility ?? facilitiesRaw.accessibility),
+      bus: Boolean(row.facility_bus ?? facilitiesRaw.bus ?? true),
+      sports: Boolean(row.facility_sports ?? facilitiesRaw.sports ?? true),
+      scienceLabs: Boolean(row.facility_science_labs ?? facilitiesRaw.scienceLabs ?? true),
+      computerLabs: Boolean(row.facility_computer_labs ?? facilitiesRaw.computerLabs ?? true),
+      accessibility: Boolean(row.facility_accessibility ?? facilitiesRaw.accessibility ?? false),
     },
     established: Number(row.established ?? 2000),
-    studentTeacherRatio: String(row.student_teacher_ratio ?? row.studentTeacherRatio ?? '20:1'),
-    summary: String(row.summary ?? ''),
-    imageUrl: sanitizeImageUrl(row.image_url ?? row.imageUrl, fallbackImg),
-    fallbackImageUrl: sanitizeImageUrl(row.fallback_image_url ?? row.fallbackImageUrl, fallbackImg),
-    relevanceRank: Number(row.relevance_rank ?? row.relevanceRank ?? 9999),
+    studentTeacherRatio: String(
+      row.student_teacher_ratio ?? row.studentTeacherRatio ?? '20:1',
+    ),
+    summary,
+    relevanceRank: Number(
+      row.relevance_rank ??
+        row.relevanceRank ??
+        (ratingNum !== null ? Math.round((5 - ratingNum) * 100) : 9999),
+    ),
   };
 }
 
@@ -355,82 +497,25 @@ function applySupabaseFilters(
   const search = sanitizePostgrestLike(filters.query);
   if (search) {
     q = q.or(
-      `name.ilike.%${search}%,locality.ilike.%${search}%,city.ilike.%${search}%,board.ilike.%${search}%`,
+      `name.ilike.%${search}%,location.ilike.%${search}%,city.ilike.%${search}%,board.ilike.%${search}%`,
     );
   }
 
   if (filters.city) {
-    q = q.eq('city', filters.city);
+    q = q.ilike('city', filters.city);
   }
 
   const loc = sanitizePostgrestLike(filters.locality);
   if (loc) {
-    q = q.or(`locality.ilike.%${loc}%,city.ilike.%${loc}%`);
+    q = q.or(`location.ilike.%${loc}%,city.ilike.%${loc}%`);
   }
 
   if (filters.boards.length > 0) {
-    q = q.in('board', filters.boards);
-  }
-
-  if (filters.admissionClass !== 'All classes') {
-    q = q.contains('admission_classes', [filters.admissionClass]);
-  }
-
-  if (filters.medium) {
-    q = q.eq('medium', filters.medium);
-  }
-
-  if (
-    (filters.admissionClass === 'Class 11' || filters.admissionClass === 'Class 12') &&
-    filters.streams.length > 0
-  ) {
-    q = q.overlaps('streams', filters.streams);
-  }
-
-  if (filters.tuitionBrackets.length > 0) {
-    const conditions: string[] = [];
-    for (const bracket of filters.tuitionBrackets) {
-      if (bracket === 'Under ₹50,000') {
-        conditions.push('annual_tuition_avg.lt.50000');
-      } else if (bracket === '₹50,000 – ₹1,00,000') {
-        conditions.push('and(annual_tuition_avg.gte.50000,annual_tuition_avg.lte.100000)');
-      } else if (bracket === '₹1,00,000 – ₹2,00,000') {
-        conditions.push('and(annual_tuition_avg.gt.100000,annual_tuition_avg.lte.200000)');
-      } else if (bracket === 'Above ₹2,00,000') {
-        conditions.push('annual_tuition_avg.gt.200000');
-      }
-    }
-    if (filters.includeUnpublishedFees) {
-      conditions.push('annual_tuition_min.is.null');
-    }
-    if (conditions.length > 0) {
-      q = q.or(conditions.join(','));
-    }
-  } else if (!filters.includeUnpublishedFees) {
-    q = q.not('annual_tuition_min', 'is', null);
+    q = q.in('board', expandBoardFilterValues(filters.boards));
   }
 
   if (filters.admissionsOpenOnly) {
-    if (filters.admissionClass !== 'All classes') {
-      q = q.contains('admissions_open_for', [filters.admissionClass]);
-    } else {
-      q = q.neq('admissions_open_for', '{}');
-    }
-  }
-
-  if (filters.schoolTypes.length > 0) {
-    q = q.overlaps('school_types', filters.schoolTypes);
-  }
-
-  const facilityColumnMap: Record<FacilityKey, string> = {
-    bus: 'facility_bus',
-    sports: 'facility_sports',
-    scienceLabs: 'facility_science_labs',
-    computerLabs: 'facility_computer_labs',
-    accessibility: 'facility_accessibility',
-  };
-  for (const fac of filters.facilities) {
-    q = q.eq(facilityColumnMap[fac], true);
+    q = q.eq('admissions_open', true);
   }
 
   return q;
@@ -465,14 +550,15 @@ export async function querySchoolsPage(
         break;
       case 'tuition-asc':
         dbQuery = dbQuery
-          .order('annual_tuition_min', { ascending: true, nullsFirst: false })
-          .order('relevance_rank', { ascending: true })
+          .order('fees', { ascending: true, nullsFirst: false })
+          .order('name', { ascending: true })
           .order('id', { ascending: true });
         break;
       case 'relevance':
       default:
         dbQuery = dbQuery
-          .order('relevance_rank', { ascending: true })
+          .order('rating', { ascending: false, nullsFirst: false })
+          .order('name', { ascending: true })
           .order('id', { ascending: true });
         break;
     }
@@ -548,6 +634,8 @@ export async function querySchoolsCount(filters: SchoolFilters): Promise<number>
   return filterSchools(getAssamSchoolsCatalog(), filters).length;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function querySchoolById(id: string): Promise<School | null> {
   const trimmed = id.trim();
   if (!trimmed || trimmed.length > 128 || !/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
@@ -562,6 +650,9 @@ export async function querySchoolById(id: string): Promise<School | null> {
       .eq('id', trimmed)
       .maybeSingle();
     if (error) {
+      if (isInvalidUuidInputError(error)) {
+        return null;
+      }
       if (!isMissingSchoolsTableError(error)) {
         throw new Error(`Supabase school lookup failed: ${error.message}`);
       }
@@ -586,10 +677,15 @@ export async function querySchoolsByIds(ids: string[]): Promise<School[]> {
 
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('schools')
       .select('*')
       .in('id', cleanIds);
+    if (error && isInvalidUuidInputError(error)) {
+      const uuidOnly = cleanIds.filter((id) => UUID_RE.test(id));
+      if (uuidOnly.length === 0) return [];
+      ({ data, error } = await supabase.from('schools').select('*').in('id', uuidOnly));
+    }
     if (error) {
       if (!isMissingSchoolsTableError(error)) {
         throw new Error(`Supabase schools batch lookup failed: ${error.message}`);
@@ -621,10 +717,18 @@ export async function querySchoolSummariesByIds(ids: string[]): Promise<SchoolCa
 
   const supabase = getSupabaseClient();
   if (supabase) {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('schools')
       .select(SCHOOL_CARD_COLUMNS)
       .in('id', cleanIds);
+    if (error && isInvalidUuidInputError(error)) {
+      const uuidOnly = cleanIds.filter((id) => UUID_RE.test(id));
+      if (uuidOnly.length === 0) return [];
+      ({ data, error } = await supabase
+        .from('schools')
+        .select(SCHOOL_CARD_COLUMNS)
+        .in('id', uuidOnly));
+    }
     if (error) {
       if (!isMissingSchoolsTableError(error)) {
         throw new Error(`Supabase school summary batch lookup failed: ${error.message}`);

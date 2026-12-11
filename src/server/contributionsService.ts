@@ -509,10 +509,13 @@ export class SupabaseContributionsRepository implements ContributionsRepository 
   private getReadClient() {
     const client = createAnonSupabaseClient();
     if (!client) {
+      console.warn(
+        '[contributions] Database client is not configured (missing SUPABASE_URL or SUPABASE_ANON_KEY).',
+      );
       throw new HttpError(
         503,
-        'Supabase is not configured yet. Set SUPABASE_URL and SUPABASE_ANON_KEY on the server.',
-        'SUPABASE_NOT_CONFIGURED',
+        'This service is currently unavailable. Please try again later.',
+        'SERVICE_UNAVAILABLE',
       );
     }
     return client;
@@ -520,14 +523,17 @@ export class SupabaseContributionsRepository implements ContributionsRepository 
 
   private getUserClient(accessToken?: string) {
     if (!accessToken) {
-      throw new HttpError(401, 'Verified session required.', 'UNAUTHENTICATED');
+      throw new HttpError(401, 'Please sign in to continue.', 'UNAUTHENTICATED');
     }
     const client = createUserSupabaseClient(accessToken);
     if (!client) {
+      console.warn(
+        '[contributions] Database client is not configured (missing SUPABASE_URL or SUPABASE_ANON_KEY).',
+      );
       throw new HttpError(
         503,
-        'Supabase is not configured yet.',
-        'SUPABASE_NOT_CONFIGURED',
+        'This service is currently unavailable. Please try again later.',
+        'SERVICE_UNAVAILABLE',
       );
     }
     return client;
