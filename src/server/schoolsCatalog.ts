@@ -1,5 +1,5 @@
 import { ASSAM_SCHOOLS } from '../data/schools.ts';
-import {
+import type {
   AdmissionClassOption,
   BoardType,
   CityName,

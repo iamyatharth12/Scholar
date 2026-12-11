@@ -1,9 +1,9 @@
-import {
+import type {
   School,
   SchoolFilters,
   SortOption,
   TuitionBracket,
-} from '../types/school';
+} from '../types/school.ts';
 
 export const DEFAULT_FILTERS: SchoolFilters = {
   query: '',

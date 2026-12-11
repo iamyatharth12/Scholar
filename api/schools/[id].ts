@@ -29,7 +29,12 @@ export default async function handler(req: VercelLikeRequest, res: ServerRespons
     if (!id) {
       const url = new URL(req.url || '/', 'http://localhost');
       const segments = url.pathname.split('/').filter(Boolean);
-      id = decodeURIComponent(segments[segments.length - 1] ?? '');
+      try {
+        id = decodeURIComponent(segments[segments.length - 1] ?? '');
+      } catch {
+        sendJson(res, 404, { error: 'School not found.', code: 'NOT_FOUND' });
+        return;
+      }
     }
 
     const school = await querySchoolById(id);

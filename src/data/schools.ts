@@ -1,4 +1,4 @@
-import { School } from '../types/school';
+import type { School } from '../types/school.ts';
 
 const IMG_DON_BOSCO =
   'https://lh3.googleusercontent.com/aida/ALJJyrBT2ZuxGW0OcVcS7M992m0-FKBHJwMJL1XUnf4WBteL5Gbzjn19xQnv7rRbyU3LgJRfcjDTykzRTGKUH8xz8Vkl8Z2xnBN7lL1P9EbIfKjoAgGR0GnUNh_XgRGdaUNMZUIYHde-U-Tjm1mniNtPjPkY3PcI0NKl48f0mxY7_vMpUKNOqjWpCkHVTLL3ZhwWcf4NFkagGuwwboRTDCPNF1N7Eij_6x0-lHLTiqDh7IoKak1OTUPedML3Fxc9';

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import {
+import type {
   AdmissionClassOption,
   BoardType,
   CityName,
@@ -256,6 +256,24 @@ export function sortSchoolsStable(schools: School[], sortBy: SortOption): School
   }
 }
 
+function sanitizeImageUrl(raw: unknown, fallback: string): string {
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+  if (trimmed.startsWith('/images/') || trimmed.startsWith('/assets/')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall through to safe fallback
+  }
+  return fallback;
+}
+
 function mapSupabaseRowToSchool(row: Record<string, unknown>): School {
   const fallbackImg = '/images/campus_faculty_guwahati_1796824804160.jpg';
   const facilitiesRaw = (row.facilities as Record<string, boolean> | undefined) ?? {};
@@ -290,8 +308,8 @@ function mapSupabaseRowToSchool(row: Record<string, unknown>): School {
     established: Number(row.established ?? 2000),
     studentTeacherRatio: String(row.student_teacher_ratio ?? row.studentTeacherRatio ?? '20:1'),
     summary: String(row.summary ?? ''),
-    imageUrl: String(row.image_url ?? row.imageUrl ?? fallbackImg),
-    fallbackImageUrl: String(row.fallback_image_url ?? row.fallbackImageUrl ?? fallbackImg),
+    imageUrl: sanitizeImageUrl(row.image_url ?? row.imageUrl, fallbackImg),
+    fallbackImageUrl: sanitizeImageUrl(row.fallback_image_url ?? row.fallbackImageUrl, fallbackImg),
     relevanceRank: Number(row.relevance_rank ?? row.relevanceRank ?? 9999),
   };
 }
