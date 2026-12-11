@@ -11,13 +11,15 @@ import {
   readQueryParam,
   sendJson,
 } from '../../src/server/httpHelpers.ts';
-import { verifySupabaseSession } from '../../src/server/supabaseClients.ts';
+import { assertSameOriginForMutation } from '../../src/server/sessionCookies.ts';
+import { resolveRequestSession } from '../../src/server/supabaseClients.ts';
 
 const MAX_PHOTO_JSON_BYTES = 8 * 1024 * 1024; // Holds 5 MB base64 photo + metadata
 
 export default async function handler(req: ApiRequest, res: ServerResponse) {
   try {
-    const authCtx = await verifySupabaseSession(req.headers.authorization);
+    assertSameOriginForMutation(req);
+    const authCtx = await resolveRequestSession(req, res);
 
     if (req.method === 'GET') {
       const payload = await getSchoolPhotosBatch(

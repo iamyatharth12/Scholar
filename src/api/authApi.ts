@@ -1,9 +1,5 @@
 import type { AuthUser } from '../types/contributions';
 
-// Keep Supabase JWT tokens strictly in JS memory (never localStorage or sessionStorage)
-let inMemoryAccessToken: string | null = null;
-let inMemoryRefreshToken: string | null = null;
-
 export class AuthApiError extends Error {
   status: number;
   code: string;
@@ -14,22 +10,6 @@ export class AuthApiError extends Error {
     this.status = status;
     this.code = code;
   }
-}
-
-export function getAccessToken(): string | null {
-  return inMemoryAccessToken;
-}
-
-export function setAuthTokens(accessToken: string | null, refreshToken?: string | null): void {
-  inMemoryAccessToken = accessToken;
-  if (refreshToken !== undefined) {
-    inMemoryRefreshToken = refreshToken;
-  }
-}
-
-export function clearAuthTokens(): void {
-  inMemoryAccessToken = null;
-  inMemoryRefreshToken = null;
 }
 
 const TECHNICAL_ERROR_PATTERN =
@@ -74,12 +54,17 @@ export interface AuthStatusResponse {
   user: AuthUser | null;
 }
 
-export async function fetchAuthStatus(): Promise<AuthStatusResponse> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (inMemoryAccessToken) {
-    headers.Authorization = `Bearer ${inMemoryAccessToken}`;
-  }
-  const res = await fetch('/api/auth', { method: 'GET', headers });
+export async function fetchAuthStatus(signal?: AbortSignal): Promise<AuthStatusResponse> {
+  const res = await fetch('/api/auth', {
+    method: 'GET',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal,
+    headers: {
+      Accept: 'application/json',
+      'X-Requested-With': 'Scholar-Web',
+    },
+  });
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
     const parsed = parseErrorBody(payload, 'Couldn’t check your sign-in status.');
@@ -94,7 +79,13 @@ export async function loginWithSupabase(
 ): Promise<AuthUser> {
   const res = await fetch('/api/auth', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Requested-With': 'Scholar-Web',
+    },
     body: JSON.stringify({ action: 'login', email, password }),
   });
   const payload = await res.json().catch(() => null);
@@ -102,12 +93,7 @@ export async function loginWithSupabase(
     const parsed = parseErrorBody(payload, 'Couldn’t sign you in. Try again.');
     throw new AuthApiError(parsed.message, res.status, parsed.code);
   }
-  const data = payload as {
-    accessToken: string;
-    refreshToken?: string | null;
-    user: AuthUser;
-  };
-  setAuthTokens(data.accessToken, data.refreshToken ?? null);
+  const data = payload as { user: AuthUser };
   return data.user;
 }
 
@@ -124,7 +110,13 @@ export async function signUpWithSupabase(
 ): Promise<SignUpResult> {
   const res = await fetch('/api/auth', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Requested-With': 'Scholar-Web',
+    },
     body: JSON.stringify({ action: 'signup', name, email, password }),
   });
   const payload = await res.json().catch(() => null);
@@ -135,12 +127,9 @@ export async function signUpWithSupabase(
   const data = payload as {
     emailConfirmationRequired?: boolean;
     message?: string;
-    accessToken?: string;
-    refreshToken?: string | null;
     user?: AuthUser;
   };
-  if (data.accessToken && data.user) {
-    setAuthTokens(data.accessToken, data.refreshToken ?? null);
+  if (data.emailConfirmationRequired === false && data.user) {
     return { emailConfirmationRequired: false, user: data.user };
   }
   return {
@@ -152,26 +141,33 @@ export async function signUpWithSupabase(
 }
 
 export async function logoutFromSupabase(): Promise<void> {
-  const token = inMemoryAccessToken;
-  clearAuthTokens();
   try {
     await fetch('/api/auth', {
       method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Accept: 'application/json',
+        'X-Requested-With': 'Scholar-Web',
       },
       body: JSON.stringify({ action: 'logout' }),
     });
   } catch {
-    // Ignore network failures on sign-out after clearing local session
+    // Ignore network failures on sign-out after clearing local session state
   }
 }
 
 export async function requestPasswordReset(email: string): Promise<string> {
   const res = await fetch('/api/auth', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Requested-With': 'Scholar-Web',
+    },
     body: JSON.stringify({ action: 'reset-password', email }),
   });
   const payload = await res.json().catch(() => null);
@@ -185,22 +181,21 @@ export async function requestPasswordReset(email: string): Promise<string> {
   return (payload as { message?: string })?.message || 'Password reset instructions sent.';
 }
 
-export async function refreshInMemorySession(): Promise<AuthUser | null> {
-  if (!inMemoryRefreshToken) return null;
+export async function refreshAuthSession(): Promise<AuthUser | null> {
   const res = await fetch('/api/auth', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ action: 'refresh', refreshToken: inMemoryRefreshToken }),
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Requested-With': 'Scholar-Web',
+    },
+    body: JSON.stringify({ action: 'refresh' }),
   });
   if (!res.ok) {
-    clearAuthTokens();
     return null;
   }
-  const data = (await res.json()) as {
-    accessToken: string;
-    refreshToken?: string | null;
-    user: AuthUser;
-  };
-  setAuthTokens(data.accessToken, data.refreshToken ?? null);
-  return data.user;
+  const data = (await res.json().catch(() => null)) as { user?: AuthUser } | null;
+  return data?.user ?? null;
 }

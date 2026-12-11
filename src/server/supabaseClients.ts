@@ -1,10 +1,28 @@
+import { createHash } from 'node:crypto';
+import type { ServerResponse } from 'node:http';
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import type { AuthUser } from '../types/contributions.ts';
+import type { ApiRequest } from './httpHelpers.ts';
+import {
+  appendVaryHeader,
+  clearSessionCookies,
+  getSessionCookies,
+  setSessionCookies,
+} from './sessionCookies.ts';
 
 export interface AuthenticatedContext {
   user: AuthUser;
   accessToken: string;
 }
+
+interface RefreshedSessionResult {
+  accessToken: string;
+  refreshToken: string | null;
+  expiresIn: number | null;
+  user: User;
+}
+
+const inflightRefreshes = new Map<string, Promise<RefreshedSessionResult | null>>();
 
 export function getSupabaseUrl(): string | null {
   const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)?.trim();
@@ -135,12 +153,24 @@ export async function resolveUserRoles(
   return { isModerator, staffSchoolIds };
 }
 
-export async function verifySupabaseSession(
-  authHeader: string | string[] | undefined,
-): Promise<AuthenticatedContext | null> {
-  const token = extractBearerToken(authHeader);
-  if (!token) return null;
+async function buildAuthenticatedContext(
+  user: User,
+  accessToken: string,
+): Promise<AuthenticatedContext> {
+  const roles = await resolveUserRoles(user.id, accessToken);
+  return {
+    accessToken,
+    user: {
+      id: user.id,
+      email: user.email ?? '',
+      name: deriveDisplayName(user),
+      isModerator: roles.isModerator,
+      staffSchoolIds: roles.staffSchoolIds,
+    },
+  };
+}
 
+async function verifyAccessToken(token: string): Promise<AuthenticatedContext | null> {
   const client = createAnonSupabaseClient();
   if (!client) return null;
 
@@ -149,15 +179,136 @@ export async function verifySupabaseSession(
     return null;
   }
 
-  const roles = await resolveUserRoles(data.user.id, token);
-  return {
-    accessToken: token,
-    user: {
-      id: data.user.id,
-      email: data.user.email ?? '',
-      name: deriveDisplayName(data.user),
-      isModerator: roles.isModerator,
-      staffSchoolIds: roles.staffSchoolIds,
-    },
-  };
+  return buildAuthenticatedContext(data.user, token);
+}
+
+async function refreshWithTokenDeduplicated(
+  refreshToken: string,
+): Promise<RefreshedSessionResult | null> {
+  const key = createHash('sha256').update(refreshToken).digest('hex');
+  const existing = inflightRefreshes.get(key);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = (async (): Promise<RefreshedSessionResult | null> => {
+    const client = createAnonSupabaseClient();
+    if (!client) return null;
+
+    const { data, error } = await client.auth.refreshSession({
+      refresh_token: refreshToken,
+    });
+    if (error || !data?.session || !data?.user) {
+      return null;
+    }
+
+    return {
+      accessToken: data.session.access_token,
+      refreshToken: data.session.refresh_token ?? null,
+      expiresIn: data.session.expires_in ?? null,
+      user: data.user,
+    };
+  })().finally(() => {
+    inflightRefreshes.delete(key);
+  });
+
+  inflightRefreshes.set(key, promise);
+  return promise;
+}
+
+export async function verifySupabaseSession(
+  authHeader: string | string[] | undefined,
+): Promise<AuthenticatedContext | null> {
+  const token = extractBearerToken(authHeader);
+  if (!token) return null;
+  return verifyAccessToken(token);
+}
+
+export async function resolveRequestSession(
+  req: ApiRequest,
+  res?: ServerResponse,
+): Promise<AuthenticatedContext | null> {
+  const bearerToken = extractBearerToken(req.headers.authorization);
+  if (bearerToken) {
+    return verifyAccessToken(bearerToken);
+  }
+
+  const { accessToken, refreshToken } = getSessionCookies(req);
+  if (!accessToken && !refreshToken) {
+    return null;
+  }
+
+  if (res) {
+    appendVaryHeader(res, 'Cookie');
+  }
+
+  if (accessToken) {
+    const verified = await verifyAccessToken(accessToken);
+    if (verified) {
+      return verified;
+    }
+  }
+
+  if (refreshToken) {
+    const refreshed = await refreshWithTokenDeduplicated(refreshToken);
+    if (refreshed) {
+      if (res) {
+        setSessionCookies(res, req, {
+          accessToken: refreshed.accessToken,
+          refreshToken: refreshed.refreshToken ?? refreshToken,
+          expiresIn: refreshed.expiresIn,
+        });
+      }
+      return buildAuthenticatedContext(refreshed.user, refreshed.accessToken);
+    }
+  }
+
+  if (res) {
+    clearSessionCookies(res, req);
+  }
+  return null;
+}
+
+async function callGoTrueLogout(accessToken: string): Promise<boolean> {
+  const url = getSupabaseUrl();
+  const anonKey = getSupabaseAnonKey();
+  if (!url || !anonKey) return false;
+
+  try {
+    const response = await fetch(`${url.replace(/\/+$/, '')}/auth/v1/logout?scope=local`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    return response.ok || response.status === 204;
+  } catch {
+    return false;
+  }
+}
+
+export async function revokeSupabaseSession(
+  accessToken: string | null,
+  refreshToken: string | null,
+): Promise<boolean> {
+  if (!isSupabaseAuthConfigured()) {
+    return false;
+  }
+
+  if (accessToken) {
+    const revoked = await callGoTrueLogout(accessToken);
+    if (revoked) {
+      return true;
+    }
+  }
+
+  if (refreshToken) {
+    const refreshed = await refreshWithTokenDeduplicated(refreshToken);
+    if (refreshed?.accessToken) {
+      return callGoTrueLogout(refreshed.accessToken);
+    }
+  }
+
+  return false;
 }

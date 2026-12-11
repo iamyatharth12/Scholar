@@ -7,13 +7,20 @@ import {
   sendJson,
 } from '../src/server/httpHelpers.ts';
 import {
+  appendVaryHeader,
+  assertSameOriginForMutation,
+  clearSessionCookies,
+  getSessionCookies,
+  setSessionCookies,
+} from '../src/server/sessionCookies.ts';
+import {
   createAnonSupabaseClient,
-  createUserSupabaseClient,
   deriveDisplayName,
   extractBearerToken,
   isSupabaseAuthConfigured,
+  resolveRequestSession,
   resolveUserRoles,
-  verifySupabaseSession,
+  revokeSupabaseSession,
 } from '../src/server/supabaseClients.ts';
 
 function validateEmail(raw: unknown): string {
@@ -134,16 +141,22 @@ function mapProviderAuthError(
 export default async function handler(req: ApiRequest, res: ServerResponse) {
   try {
     if (req.method === 'GET') {
+      appendVaryHeader(res, 'Cookie');
       const configured = isSupabaseAuthConfigured();
       if (!configured) {
-        sendJson(res, 200, { authConfigured: false, user: null });
+        sendJson(res, 200, { authConfigured: false, user: null }, 'no-store');
         return;
       }
-      const session = await verifySupabaseSession(req.headers.authorization);
-      sendJson(res, 200, {
-        authConfigured: true,
-        user: session?.user ?? null,
-      });
+      const session = await resolveRequestSession(req, res);
+      sendJson(
+        res,
+        200,
+        {
+          authConfigured: true,
+          user: session?.user ?? null,
+        },
+        'no-store',
+      );
       return;
     }
 
@@ -152,18 +165,18 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
       return;
     }
 
+    assertSameOriginForMutation(req);
+
     const body = await readJsonBody(req, 16 * 1024);
     const action = typeof body.action === 'string' ? body.action.trim() : '';
 
     if (action === 'logout') {
-      const token = extractBearerToken(req.headers.authorization);
-      if (token && isSupabaseAuthConfigured()) {
-        const userClient = createUserSupabaseClient(token);
-        if (userClient) {
-          await userClient.auth.signOut().catch(() => undefined);
-        }
-      }
-      sendJson(res, 200, { ok: true });
+      const bearerToken = extractBearerToken(req.headers.authorization);
+      const cookies = getSessionCookies(req);
+      const accessToken = bearerToken ?? cookies.accessToken;
+      await revokeSupabaseSession(accessToken, cookies.refreshToken);
+      clearSessionCookies(res, req);
+      sendJson(res, 200, { ok: true }, 'no-store');
       return;
     }
 
@@ -196,19 +209,28 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
         throw new HttpError(mapped.status, mapped.message, mapped.code);
       }
 
-      const roles = await resolveUserRoles(data.user.id, data.session.access_token);
-      sendJson(res, 200, {
+      setSessionCookies(res, req, {
         accessToken: data.session.access_token,
         refreshToken: data.session.refresh_token,
-        expiresAt: data.session.expires_at ?? null,
-        user: {
-          id: data.user.id,
-          email: data.user.email ?? email,
-          name: deriveDisplayName(data.user),
-          isModerator: roles.isModerator,
-          staffSchoolIds: roles.staffSchoolIds,
-        },
+        expiresIn: data.session.expires_in,
       });
+
+      const roles = await resolveUserRoles(data.user.id, data.session.access_token);
+      sendJson(
+        res,
+        200,
+        {
+          expiresAt: data.session.expires_at ?? null,
+          user: {
+            id: data.user.id,
+            email: data.user.email ?? email,
+            name: deriveDisplayName(data.user),
+            isModerator: roles.isModerator,
+            staffSchoolIds: roles.staffSchoolIds,
+          },
+        },
+        'no-store',
+      );
       return;
     }
 
@@ -246,59 +268,90 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
       }
 
       if (!data.session) {
-        sendJson(res, 200, {
-          emailConfirmationRequired: true,
-          message:
-            'Account created. Check your email inbox to confirm your address before signing in.',
-        });
+        sendJson(
+          res,
+          200,
+          {
+            emailConfirmationRequired: true,
+            message:
+              'Account created. Check your email inbox to confirm your address before signing in.',
+          },
+          'no-store',
+        );
         return;
       }
 
-      const roles = await resolveUserRoles(data.user.id, data.session.access_token);
-      sendJson(res, 200, {
-        emailConfirmationRequired: false,
+      setSessionCookies(res, req, {
         accessToken: data.session.access_token,
         refreshToken: data.session.refresh_token,
-        expiresAt: data.session.expires_at ?? null,
-        user: {
-          id: data.user.id,
-          email: data.user.email ?? email,
-          name: deriveDisplayName(data.user),
-          isModerator: roles.isModerator,
-          staffSchoolIds: roles.staffSchoolIds,
-        },
+        expiresIn: data.session.expires_in,
       });
+
+      const roles = await resolveUserRoles(data.user.id, data.session.access_token);
+      sendJson(
+        res,
+        200,
+        {
+          emailConfirmationRequired: false,
+          expiresAt: data.session.expires_at ?? null,
+          user: {
+            id: data.user.id,
+            email: data.user.email ?? email,
+            name: deriveDisplayName(data.user),
+            isModerator: roles.isModerator,
+            staffSchoolIds: roles.staffSchoolIds,
+          },
+        },
+        'no-store',
+      );
       return;
     }
 
     if (action === 'refresh') {
+      const cookies = getSessionCookies(req);
       const refreshToken =
-        typeof body.refreshToken === 'string' ? body.refreshToken.trim() : '';
+        cookies.refreshToken ??
+        (typeof body.refreshToken === 'string' ? body.refreshToken.trim() : '');
       if (!refreshToken) {
-        throw new HttpError(400, 'Refresh token is required.', 'INVALID_REFRESH');
+        clearSessionCookies(res, req);
+        throw new HttpError(
+          401,
+          'Your session expired. Please sign in again.',
+          'SESSION_EXPIRED',
+        );
       }
 
       const { data, error } = await client.auth.refreshSession({
         refresh_token: refreshToken,
       });
       if (error || !data.session || !data.user) {
+        clearSessionCookies(res, req);
         const mapped = mapProviderAuthError('refresh', error);
         throw new HttpError(mapped.status, mapped.message, mapped.code);
       }
 
-      const roles = await resolveUserRoles(data.user.id, data.session.access_token);
-      sendJson(res, 200, {
+      setSessionCookies(res, req, {
         accessToken: data.session.access_token,
         refreshToken: data.session.refresh_token,
-        expiresAt: data.session.expires_at ?? null,
-        user: {
-          id: data.user.id,
-          email: data.user.email ?? '',
-          name: deriveDisplayName(data.user),
-          isModerator: roles.isModerator,
-          staffSchoolIds: roles.staffSchoolIds,
-        },
+        expiresIn: data.session.expires_in,
       });
+
+      const roles = await resolveUserRoles(data.user.id, data.session.access_token);
+      sendJson(
+        res,
+        200,
+        {
+          expiresAt: data.session.expires_at ?? null,
+          user: {
+            id: data.user.id,
+            email: data.user.email ?? '',
+            name: deriveDisplayName(data.user),
+            isModerator: roles.isModerator,
+            staffSchoolIds: roles.staffSchoolIds,
+          },
+        },
+        'no-store',
+      );
       return;
     }
 
@@ -309,10 +362,15 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
         const mapped = mapProviderAuthError('reset-password', error);
         throw new HttpError(mapped.status, mapped.message, mapped.code);
       }
-      sendJson(res, 200, {
-        ok: true,
-        message: `If an account exists for ${email}, a password reset link has been sent.`,
-      });
+      sendJson(
+        res,
+        200,
+        {
+          ok: true,
+          message: `If an account exists for ${email}, a password reset link has been sent.`,
+        },
+        'no-store',
+      );
       return;
     }
 

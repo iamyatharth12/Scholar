@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { logoutFromSupabase } from './api/authApi';
+import { fetchAuthStatus, logoutFromSupabase } from './api/authApi';
 import {
   SchoolsApiError,
   SchoolsPageResponse,
@@ -105,6 +105,7 @@ export function App() {
     readStoredIds(STORAGE_COMPARE_KEY),
   );
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [discoverFadeKey, setDiscoverFadeKey] = useState(0);
 
@@ -204,6 +205,22 @@ export function App() {
       }
       return changed ? next : prev;
     });
+  }, []);
+
+  // Restore authenticated session from HttpOnly cookie on initial load without altering URL/route
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAuthStatus(controller.signal)
+      .then((status) => {
+        setUser(status.user ?? null);
+        setAuthLoading(false);
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setUser(null);
+        setAuthLoading(false);
+      });
+    return () => controller.abort();
   }, []);
 
   // Disable browser automatic scroll restoration so our layout-ready restoration owns Back/Forward cleanly
@@ -743,6 +760,7 @@ export function App() {
       <LoginView
         onSuccess={(signedInUser) => {
           setUser(signedInUser);
+          setAuthLoading(false);
           setDiscoverFadeKey((k) => k + 1);
           setShowLogin(false);
           setToastMessage(`Signed in as ${signedInUser.name}`);
@@ -799,6 +817,7 @@ export function App() {
         compareCount={compareIds.length}
         savedCount={savedIds.length}
         user={user}
+        authLoading={authLoading}
         onOpenLogin={() => {
           saveScrollPosition(currentScrollKeyRef.current, readScrollTop());
           setShowLogin(true);
@@ -808,10 +827,11 @@ export function App() {
           setShowModeration(true);
         }}
         onSignOut={() => {
-          void logoutFromSupabase();
           setUser(null);
           setShowModeration(false);
-          setToastMessage('Signed out');
+          void logoutFromSupabase().finally(() => {
+            setToastMessage('Signed out');
+          });
         }}
       />
 
@@ -822,6 +842,7 @@ export function App() {
         {showModeration ? (
           <ModerationView
             user={user}
+            authLoading={authLoading}
             onClose={() => {
               setShowModeration(false);
               pendingScrollRef.current = {
@@ -1202,6 +1223,7 @@ export function App() {
         isSaved={schoolId ? savedIds.includes(schoolId) : false}
         isCompared={schoolId ? compareIds.includes(schoolId) : false}
         user={user}
+        authLoading={authLoading}
         onClose={handleCloseSchool}
         onToggleSave={handleToggleSave}
         onToggleCompare={handleToggleCompare}

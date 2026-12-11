@@ -10,6 +10,7 @@ interface NavbarProps {
   compareCount: number;
   savedCount: number;
   user: AuthUser | null;
+  authLoading?: boolean;
   onOpenLogin: () => void;
   onSignOut: () => void;
   onOpenModeration?: () => void;
@@ -21,6 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   compareCount,
   savedCount,
   user,
+  authLoading = false,
   onOpenLogin,
   onSignOut,
   onOpenModeration,
@@ -297,6 +299,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
               {renderAccountDropdown()}
             </>
+          ) : authLoading ? (
+            <div
+              aria-hidden="true"
+              className={`w-[72px] rounded-[14px] bg-light-surface-container/70 animate-pulse ${
+                isCompact ? 'h-[36px]' : 'h-[40px]'
+              }`}
+            />
           ) : (
             <button
               type="button"
@@ -346,6 +355,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
               {renderAccountDropdown()}
             </>
+          ) : authLoading ? (
+            <div
+              aria-hidden="true"
+              className="w-[72px] h-[40px] rounded-[14px] bg-light-surface-container/70 animate-pulse"
+            />
           ) : (
             <button
               type="button"

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AuthApiError,
   fetchAuthStatus,
@@ -24,19 +24,25 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authConfigured, setAuthConfigured] = useState<boolean | null>(null);
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
 
   useEffect(() => {
-    let active = true;
-    fetchAuthStatus()
+    const controller = new AbortController();
+    fetchAuthStatus(controller.signal)
       .then((status) => {
-        if (active) setAuthConfigured(status.authConfigured);
+        setAuthConfigured(status.authConfigured);
+        if (status.user) {
+          onSuccessRef.current(status.user);
+        }
       })
       .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         console.error('[auth] Failed to check sign-in availability:', err);
-        if (active) setAuthConfigured(false);
+        setAuthConfigured(false);
       });
     return () => {
-      active = false;
+      controller.abort();
     };
   }, []);
 

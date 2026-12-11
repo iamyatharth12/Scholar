@@ -33,6 +33,7 @@ interface SchoolContributionsSectionProps {
   schoolName: string;
   activeSection: ProfileSectionTab;
   user: AuthUser | null;
+  authLoading?: boolean;
   onRequireLogin: () => void;
   onNotify: (message: string) => void;
   onReviewsSummary?: (summary: SchoolRatingSummary) => void;
@@ -213,6 +214,7 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
   schoolName,
   activeSection,
   user,
+  authLoading = false,
   onRequireLogin,
   onNotify,
   onReviewsSummary,
@@ -280,9 +282,9 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
     setFacultyError(null);
   }, [schoolId, user?.id]);
 
-  // 1. On-demand Reviews initial batch (fires ONLY when Reviews tab is active and not yet loaded)
+  // 1. On-demand Reviews initial batch (fires ONLY when Reviews tab is active and session check completed)
   useEffect(() => {
-    if (activeSection !== 'reviews') return;
+    if (activeSection !== 'reviews' || authLoading) return;
     if (reviewsState.loaded && reviewsReloadTick === 0) return;
 
     const controller = new AbortController();
@@ -321,6 +323,7 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
     return () => controller.abort();
   }, [
     activeSection,
+    authLoading,
     schoolId,
     user?.id,
     reviewsState.loaded,
@@ -329,9 +332,9 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
     onSectionCount,
   ]);
 
-  // 2. On-demand Photos initial batch (fires ONLY when Photos tab is active and not yet loaded)
+  // 2. On-demand Photos initial batch (fires ONLY when Photos tab is active and session check completed)
   useEffect(() => {
-    if (activeSection !== 'photos') return;
+    if (activeSection !== 'photos' || authLoading) return;
     if (photosState.loaded && photosReloadTick === 0) return;
 
     const controller = new AbortController();
@@ -368,6 +371,7 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
     return () => controller.abort();
   }, [
     activeSection,
+    authLoading,
     schoolId,
     user?.id,
     photosState.loaded,
@@ -375,9 +379,9 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
     onSectionCount,
   ]);
 
-  // 3. On-demand Faculty initial batch (fires ONLY when Faculty tab is active and not yet loaded)
+  // 3. On-demand Faculty initial batch (fires ONLY when Faculty tab is active and session check completed)
   useEffect(() => {
-    if (activeSection !== 'faculty') return;
+    if (activeSection !== 'faculty' || authLoading) return;
     if (facultyState.loaded && facultyReloadTick === 0) return;
 
     const controller = new AbortController();
@@ -417,6 +421,7 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
     return () => controller.abort();
   }, [
     activeSection,
+    authLoading,
     schoolId,
     user?.id,
     facultyState.loaded,
@@ -886,7 +891,13 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
         </div>
 
         {/* Sign-in gate or user's own review status / form */}
-        {!user ? (
+        {authLoading && !user ? (
+          <div className="py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Checking your session…
+            </p>
+          </div>
+        ) : !user ? (
           <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
             <p className="font-body text-body-md text-light-on-surface-variant">
               Sign in to write a review.
@@ -1335,7 +1346,13 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
 
         {/* Photo Upload Form */}
         <div className="pt-4 border-t border-light-outline-variant/60">
-          {!user ? (
+          {authLoading && !user ? (
+            <div className="py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                Checking your session…
+              </p>
+            </div>
+          ) : !user ? (
             <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
               <p className="font-body text-body-md text-light-on-surface-variant">
                 Sign in to upload photos.
@@ -1530,7 +1547,13 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
         )}
       </div>
 
-      {!user && (
+      {authLoading && !user ? (
+        <div className="py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Checking your session…
+          </p>
+        </div>
+      ) : !user ? (
         <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 rounded-[16px] bg-light-surface-container-low border border-light-outline-variant/70">
           <p className="font-body text-body-md text-light-on-surface-variant">
             Sign in to submit faculty updates.
@@ -1543,7 +1566,7 @@ export const SchoolContributionsSection: React.FC<SchoolContributionsSectionProp
             Sign in
           </button>
         </div>
-      )}
+      ) : null}
 
       {/* Staff / Moderator Faculty Submission Form */}
       {canSubmitFaculty && facultyFormOpen && (

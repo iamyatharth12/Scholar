@@ -10,7 +10,6 @@ import type {
   SchoolReview,
   SchoolReviewReport,
 } from '../types/contributions';
-import { getAccessToken } from './authApi';
 
 export class ContributionsApiError extends Error {
   status: number;
@@ -24,11 +23,10 @@ export class ContributionsApiError extends Error {
   }
 }
 
-function buildAuthHeaders(extra?: Record<string, string>): Record<string, string> {
-  const token = getAccessToken();
+function buildRequestHeaders(extra?: Record<string, string>): Record<string, string> {
   return {
     Accept: 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    'X-Requested-With': 'Scholar-Web',
     ...extra,
   };
 }
@@ -52,7 +50,8 @@ async function requestJson<T>(
 ): Promise<T> {
   const res = await fetch(url, {
     ...options,
-    headers: buildAuthHeaders(options.headers as Record<string, string> | undefined),
+    credentials: 'same-origin',
+    headers: buildRequestHeaders(options.headers as Record<string, string> | undefined),
   });
   const payload = await res.json().catch(() => null);
   if (!res.ok) {
@@ -234,12 +233,10 @@ export async function uploadSchoolPhoto(input: {
   return new Promise<SchoolPhoto>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/contributions/photos');
+    xhr.withCredentials = true;
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.setRequestHeader('Accept', 'application/json');
-    const token = getAccessToken();
-    if (token) {
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    }
+    xhr.setRequestHeader('X-Requested-With', 'Scholar-Web');
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) {

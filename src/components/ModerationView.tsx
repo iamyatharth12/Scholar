@@ -8,6 +8,7 @@ import type { AuthUser, ModerationQueuePayload } from '../types/contributions';
 
 interface ModerationViewProps {
   user: AuthUser | null;
+  authLoading?: boolean;
   onClose: () => void;
   onNotify: (message: string) => void;
 }
@@ -16,6 +17,7 @@ type QueueTab = 'reviews' | 'reports' | 'photos' | 'faculty';
 
 export const ModerationView: React.FC<ModerationViewProps> = ({
   user,
+  authLoading = false,
   onClose,
   onNotify,
 }) => {
@@ -48,12 +50,16 @@ export const ModerationView: React.FC<ModerationViewProps> = ({
   }, []);
 
   useEffect(() => {
+    if (authLoading) {
+      setLoading(true);
+      return;
+    }
     if (!user?.isModerator) {
       setLoading(false);
       return;
     }
     return loadQueue();
-  }, [user?.id, user?.isModerator, loadQueue]);
+  }, [authLoading, user?.id, user?.isModerator, loadQueue]);
 
   const handleDecision = async (
     targetType: 'review' | 'report' | 'photo' | 'faculty',
@@ -80,6 +86,16 @@ export const ModerationView: React.FC<ModerationViewProps> = ({
       setBusyId(null);
     }
   };
+
+  if (authLoading) {
+    return (
+      <section className="liquid-frost liquid-frost-search p-8 text-center flex flex-col items-center gap-3">
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          Checking your session…
+        </p>
+      </section>
+    );
+  }
 
   if (!user?.isModerator) {
     return (

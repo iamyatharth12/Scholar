@@ -16,6 +16,7 @@ interface SchoolDetailModalProps {
   isSaved: boolean;
   isCompared: boolean;
   user: AuthUser | null;
+  authLoading?: boolean;
   onClose: () => void;
   onToggleSave: (id: string) => void;
   onToggleCompare: (id: string) => void;
@@ -32,6 +33,7 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
   isSaved,
   isCompared,
   user,
+  authLoading = false,
   onClose,
   onToggleSave,
   onToggleCompare,
@@ -404,6 +406,7 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
               schoolName={headerSchool.name}
               activeSection={activeSection}
               user={user}
+              authLoading={authLoading}
               onRequireLogin={onRequireLogin}
               onNotify={onNotify}
               onReviewsSummary={handleReviewsSummary}

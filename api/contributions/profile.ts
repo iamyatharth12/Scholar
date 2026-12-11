@@ -6,7 +6,7 @@ import {
   readQueryParam,
   sendJson,
 } from '../../src/server/httpHelpers.ts';
-import { verifySupabaseSession } from '../../src/server/supabaseClients.ts';
+import { resolveRequestSession } from '../../src/server/supabaseClients.ts';
 
 export default async function handler(req: ApiRequest, res: ServerResponse) {
   if (req.method !== 'GET') {
@@ -16,7 +16,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
 
   try {
     const schoolId = readQueryParam(req, 'schoolId');
-    const authCtx = await verifySupabaseSession(req.headers.authorization);
+    const authCtx = await resolveRequestSession(req, res);
     const payload = await getSchoolContributions(schoolId, authCtx);
     sendJson(res, 200, payload, 'no-store');
   } catch (err) {
