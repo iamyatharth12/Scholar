@@ -23,8 +23,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSignOut,
 }) => {
   const isCompact = useScrollCompact({
-    activationOffset: 48,
-    directionThreshold: 12,
+    enterOffset: 48,
+    exitOffset: 32,
   });
 
   const [accountOpen, setAccountOpen] = useState(false);
@@ -54,22 +54,45 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   useLayoutEffect(() => {
     updateBubble();
-  }, [activeTab, compareCount, savedCount]);
+  }, [activeTab, compareCount, savedCount, isCompact]);
 
   useEffect(() => {
+    const container = tabsContainerRef.current;
     window.addEventListener('resize', updateBubble);
-    return () => window.removeEventListener('resize', updateBubble);
-  }, [activeTab]);
+
+    let observer: ResizeObserver | null = null;
+    if (container && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        updateBubble();
+      });
+      observer.observe(container);
+      Object.values(tabRefs.current).forEach((btn) => {
+        if (btn) observer?.observe(btn);
+      });
+    }
+
+    // Re-sync after the 200ms compact/expand padding transition settles
+    const settleTimer = window.setTimeout(updateBubble, 210);
+
+    return () => {
+      window.removeEventListener('resize', updateBubble);
+      observer?.disconnect();
+      window.clearTimeout(settleTimer);
+    };
+  }, [activeTab, isCompact]);
+
+  useEffect(() => {
+    if (!user) {
+      setAccountOpen(false);
+    }
+  }, [user]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (
-        menuRef.current &&
-        !menuRef.current.contains(target) &&
-        mobileMenuRef.current &&
-        !mobileMenuRef.current.contains(target)
-      ) {
+      const insideDesktop = menuRef.current?.contains(target) ?? false;
+      const insideMobile = mobileMenuRef.current?.contains(target) ?? false;
+      if (!insideDesktop && !insideMobile) {
         setAccountOpen(false);
       }
     };
@@ -88,135 +111,109 @@ export const Navbar: React.FC<NavbarProps> = ({
   const activeIndex = navItems.findIndex((i) => i.id === activeTab);
 
   const renderAccountDropdown = () =>
+    user &&
     accountOpen && (
       <div
         role="menu"
         aria-label="Account options"
-        className="absolute right-0 mt-2.5 w-60 rounded-[18px] bg-light-surface-container-lowest border border-light-outline-variant shadow-lg p-2 z-50"
+        className="liquid-frost liquid-frost-dropdown absolute right-0 mt-2.5 w-60 p-2 z-50"
       >
-        {user ? (
-          <>
-            <div className="px-3 py-2 border-b border-light-outline-variant/60 mb-1">
-              <p className="font-label text-label-md text-light-on-surface truncate">
-                {user.name}
-              </p>
-              <p className="font-body text-label-sm text-light-on-surface-variant truncate">
-                {user.email}
-              </p>
-            </div>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setAccountOpen(false);
-                onSelectTab('saved');
-              }}
-              className="w-full text-left px-3 py-2 rounded-[12px] font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low flex items-center justify-between"
-            >
-              <span>Saved schools</span>
-              <span className="text-light-on-surface-variant tabular-nums">{savedCount}</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setAccountOpen(false);
-                onSelectTab('compare');
-              }}
-              className="w-full text-left px-3 py-2 rounded-[12px] font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low flex items-center justify-between"
-            >
-              <span>Compare list</span>
-              <span className="text-light-on-surface-variant tabular-nums">{compareCount}</span>
-            </button>
-            <hr className="my-1 border-light-outline-variant/60" />
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setAccountOpen(false);
-                onSignOut();
-              }}
-              className="w-full text-left px-3 py-2 rounded-[12px] font-label text-label-md text-light-error hover:bg-light-error-container/40"
-            >
-              Sign out
-            </button>
-          </>
-        ) : (
-          <>
-            <div className="px-3 py-2 border-b border-light-outline-variant/60 mb-1">
-              <p className="font-label text-label-md text-light-on-surface">
-                Guest session
-              </p>
-              <p className="font-body text-label-sm text-light-on-surface-variant">
-                Sign in to sync your saved schools
-              </p>
-            </div>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setAccountOpen(false);
-                onOpenLogin();
-              }}
-              className="w-full text-left px-3 py-2 rounded-[12px] font-label text-label-md text-light-primary hover:bg-mint-glass/60"
-            >
-              Log in or create account
-            </button>
-          </>
-        )}
+        <div className="px-3 py-2 border-b border-light-outline-variant/60 mb-1">
+          <p className="font-label text-label-md text-light-on-surface truncate">
+            {user.name}
+          </p>
+          <p className="font-body text-label-sm text-light-on-surface-variant truncate">
+            {user.email}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setAccountOpen(false);
+            onSelectTab('saved');
+          }}
+          className="w-full text-left px-3 py-2 rounded-[12px] font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low flex items-center justify-between"
+        >
+          <span>Saved schools</span>
+          <span className="text-light-on-surface-variant tabular-nums">{savedCount}</span>
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setAccountOpen(false);
+            onSelectTab('compare');
+          }}
+          className="w-full text-left px-3 py-2 rounded-[12px] font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low flex items-center justify-between"
+        >
+          <span>Compare list</span>
+          <span className="text-light-on-surface-variant tabular-nums">{compareCount}</span>
+        </button>
+        <hr className="my-1 border-light-outline-variant/60" />
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setAccountOpen(false);
+            onSignOut();
+          }}
+          className="w-full text-left px-3 py-2 rounded-[12px] font-label text-label-md text-light-error hover:bg-light-error-container/40"
+        >
+          Sign out
+        </button>
       </div>
     );
 
   return (
     <>
-      {/* Desktop Floating Liquid-Glass Top Capsule (compacts on downward scroll via transforms only) */}
-      <header className="hidden md:flex sticky top-5 z-30 justify-center px-gutter-lg pt-5">
+      {/* Constant-height flow placeholder so desktop page content never shifts when fixed nav compacts */}
+      <div aria-hidden="true" className="hidden md:block h-[80px] shrink-0" />
+
+      {/* Desktop Fixed Header: zero wrapper top padding/sticky offset; translates cleanly from 24px (expanded) to 8px (compact) */}
+      <header
+        data-nav-state={isCompact ? 'compact' : 'expanded'}
+        className="hidden md:grid fixed top-0 inset-x-0 z-30 w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-gutter-lg pointer-events-none transition-transform duration-[200ms] ease-out"
+        style={{
+          transform: isCompact
+            ? 'translate3d(0, 8px, 0)'
+            : 'translate3d(0, 24px, 0)',
+        }}
+      >
+        <div aria-hidden="true" />
+
         <nav
           aria-label="Primary navigation"
           data-nav-state={isCompact ? 'compact' : 'expanded'}
-          className="relative px-6 py-2.5 flex items-center gap-7 will-change-transform transition-transform duration-[200ms] ease-out"
-          style={{
-            transform: isCompact
-              ? 'translate3d(0, -8px, 0)'
-              : 'translate3d(0, 0, 0)',
-          }}
+          className={`pointer-events-auto justify-self-center relative flex items-center liquid-frost liquid-frost-nav transition-[height,padding,gap] duration-[200ms] ease-out ${
+            isCompact ? 'h-[44px] px-4 gap-4' : 'h-[56px] px-6 gap-7'
+          }`}
         >
-          {/* Separate transform-animated glass shell so text stays crisp & backdrop blur stays constant */}
-          <div
-            aria-hidden="true"
-            className="scholr-glass-capsule absolute inset-0 rounded-full pointer-events-none will-change-transform transition-transform duration-[200ms] ease-out"
-            style={{
-              transform: isCompact
-                ? 'scale3d(0.955, 0.84, 1)'
-                : 'scale3d(1, 1, 1)',
-            }}
-          />
-
           <a
             href="#discover"
             onClick={(e) => {
               e.preventDefault();
               onSelectTab('discover');
             }}
-            className="relative z-10 flex items-center pr-2 whitespace-nowrap shrink-0 will-change-transform transition-transform duration-[200ms] ease-out"
-            style={{
-              transform: isCompact
-                ? 'translate3d(8px, 0, 0)'
-                : 'translate3d(0, 0, 0)',
-            }}
+            className={`relative z-10 flex items-center whitespace-nowrap shrink-0 scholr-frost-label transition-[padding] duration-[200ms] ease-out ${
+              isCompact ? 'pr-0.5' : 'pr-2'
+            }`}
           >
             <BrandMark />
           </a>
 
-          <div ref={tabsContainerRef} className="relative z-10 flex items-center gap-2">
+          <div
+            ref={tabsContainerRef}
+            className={`relative z-10 flex items-center transition-[gap] duration-[200ms] ease-out ${
+              isCompact ? 'gap-1' : 'gap-2'
+            }`}
+          >
             <div
               aria-hidden="true"
-              className="scholr-nav-bubble absolute top-0 bottom-0 left-0 rounded-full pointer-events-none will-change-transform transition-[transform,width] duration-[200ms] ease-out"
+              className="scholr-nav-bubble absolute top-0 bottom-0 left-0 rounded-full pointer-events-none transition-[transform,width] duration-[200ms] ease-out"
               style={{
                 width: `${bubbleStyle.width}px`,
-                transform: isCompact
-                  ? `translate3d(${bubbleStyle.left}px, 0, 0) scaleY(0.9)`
-                  : `translate3d(${bubbleStyle.left}px, 0, 0) scaleY(1)`,
+                transform: `translate3d(${bubbleStyle.left}px, 0, 0)`,
               }}
             />
             {navItems.map((item) => {
@@ -230,7 +227,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => onSelectTab(item.id)}
-                  className={`relative z-10 px-4 py-1.5 rounded-full font-label text-label-md whitespace-nowrap shrink-0 transition-opacity duration-[120ms] ease-out ${
+                  className={`relative z-10 rounded-full font-label text-label-md whitespace-nowrap shrink-0 scholr-frost-label transition-[padding,color,opacity] duration-[200ms] ease-out ${
+                    isCompact ? 'px-3 py-1' : 'px-4 py-1.5'
+                  } ${
                     isActive
                       ? 'text-light-primary'
                       : 'text-light-on-surface hover:text-light-primary'
@@ -246,36 +245,46 @@ export const Navbar: React.FC<NavbarProps> = ({
               );
             })}
           </div>
+        </nav>
 
-          <div
-            ref={menuRef}
-            className="relative z-10 pl-2 shrink-0 will-change-transform transition-transform duration-[200ms] ease-out"
-            style={{
-              transform: isCompact
-                ? 'translate3d(-8px, 0, 0)'
-                : 'translate3d(0, 0, 0)',
-            }}
-          >
+        {/* Far Top-Right Account Control: moves up in lockstep with header & stays vertically aligned */}
+        <div
+          ref={menuRef}
+          className="pointer-events-auto justify-self-end relative shrink-0"
+        >
+          {user ? (
+            <>
+              <button
+                type="button"
+                aria-label="Account menu"
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((prev) => !prev)}
+                className="liquid-frost liquid-frost-nav inline-flex items-center gap-1.5 pl-1 pr-2.5 h-[40px] hover:opacity-90 active:scale-[0.97] transition-[transform,opacity] duration-[120ms] ease-out"
+              >
+                <span className="w-8 h-8 rounded-full bg-mint-glass border border-mint-border flex items-center justify-center font-label text-label-md text-light-primary">
+                  {avatarLetter}
+                </span>
+                <span
+                  className="material-symbols-outlined text-[18px] text-light-on-surface-variant"
+                  aria-hidden="true"
+                >
+                  expand_more
+                </span>
+              </button>
+              {renderAccountDropdown()}
+            </>
+          ) : (
             <button
               type="button"
-              aria-label="Account menu"
-              aria-expanded={accountOpen}
-              onClick={() => setAccountOpen((prev) => !prev)}
-              className="flex items-center gap-1 rounded-full hover:opacity-85 transition-opacity duration-[120ms]"
+              onClick={onOpenLogin}
+              className={`inline-flex items-center justify-center rounded-[14px] bg-light-primary text-light-on-primary font-label text-label-md shadow-[0_6px_16px_-4px_rgba(23,82,209,0.42)] hover:opacity-95 active:scale-[0.97] transition-[height,padding,transform,opacity] duration-[200ms] ease-out whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 ${
+                isCompact ? 'h-[36px] px-3.5' : 'h-[40px] px-4'
+              }`}
             >
-              <span className="w-8 h-8 rounded-full bg-mint-glass border border-mint-border flex items-center justify-center font-label text-label-md text-light-primary">
-                {avatarLetter}
-              </span>
-              <span
-                className="material-symbols-outlined text-[18px] text-light-on-surface-variant"
-                aria-hidden="true"
-              >
-                expand_more
-              </span>
+              Log in
             </button>
-            {renderAccountDropdown()}
-          </div>
-        </nav>
+          )}
+        </div>
       </header>
 
       {/* Mobile Slim Top Row */}
@@ -291,59 +300,60 @@ export const Navbar: React.FC<NavbarProps> = ({
           <BrandMark />
         </a>
 
-        <div ref={mobileMenuRef} className="relative">
-          <button
-            type="button"
-            aria-label="Account menu"
-            aria-expanded={accountOpen}
-            onClick={() => setAccountOpen((prev) => !prev)}
-            className="flex items-center gap-1 rounded-full min-h-[44px] px-1"
-          >
-            <span className="w-8 h-8 rounded-full bg-mint-glass border border-mint-border flex items-center justify-center font-label text-label-md text-light-primary">
-              {avatarLetter}
-            </span>
-            <span
-              className="material-symbols-outlined text-[18px] text-light-on-surface-variant"
-              aria-hidden="true"
+        <div ref={mobileMenuRef} className="relative flex items-center">
+          {user ? (
+            <>
+              <button
+                type="button"
+                aria-label="Account menu"
+                aria-expanded={accountOpen}
+                onClick={() => setAccountOpen((prev) => !prev)}
+                className="flex items-center gap-1 rounded-full min-h-[44px] px-1"
+              >
+                <span className="w-8 h-8 rounded-full bg-mint-glass border border-mint-border flex items-center justify-center font-label text-label-md text-light-primary">
+                  {avatarLetter}
+                </span>
+                <span
+                  className="material-symbols-outlined text-[18px] text-light-on-surface-variant"
+                  aria-hidden="true"
+                >
+                  expand_more
+                </span>
+              </button>
+              {renderAccountDropdown()}
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] rounded-[14px] bg-light-primary text-light-on-primary font-label text-label-md shadow-[0_6px_16px_-4px_rgba(23,82,209,0.38)] hover:opacity-95 active:scale-[0.97] transition-[transform,opacity] duration-[120ms] ease-out whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
             >
-              expand_more
-            </span>
-          </button>
-          {renderAccountDropdown()}
+              Log in
+            </button>
+          )}
         </div>
       </header>
 
-      {/* Mobile Floating Bottom Glass Capsule (compacts on downward scroll & stays above safe area) */}
+      {/* Mobile Floating Bottom Glass Capsule: tucks to 6px above safe area and compacts cleanly while keeping >=44px tap targets */}
       <nav
         aria-label="Primary navigation"
         data-nav-state={isCompact ? 'compact' : 'expanded'}
         style={{
-          bottom: 'max(1rem, env(safe-area-inset-bottom))',
+          bottom: 'calc(6px + env(safe-area-inset-bottom, 0px))',
           transform: isCompact
-            ? 'translate3d(0, 6px, 0)'
-            : 'translate3d(0, 0, 0)',
+            ? 'translate3d(0, 0, 0)'
+            : 'translate3d(0, -12px, 0)',
         }}
-        className="md:hidden fixed left-4 right-4 z-30 p-1.5 will-change-transform transition-transform duration-[200ms] ease-out"
+        className={`md:hidden fixed z-30 liquid-frost liquid-frost-nav-mobile transition-[transform,left,right,padding] duration-[200ms] ease-out ${
+          isCompact ? 'left-7 right-7 p-1' : 'left-4 right-4 p-1.5'
+        }`}
       >
-        {/* Transform-animated glass shell keeping backdrop blur constant and tap areas >= 44x44px */}
-        <div
-          aria-hidden="true"
-          className="scholr-glass-capsule absolute inset-0 rounded-full pointer-events-none will-change-transform transition-transform duration-[200ms] ease-out"
-          style={{
-            transform: isCompact
-              ? 'scale3d(0.985, 0.86, 1)'
-              : 'scale3d(1, 1, 1)',
-          }}
-        />
-
         <div className="relative z-10 grid grid-cols-3 items-center">
           <div
             aria-hidden="true"
-            className="scholr-nav-bubble absolute top-0 bottom-0 left-0 w-1/3 rounded-full pointer-events-none will-change-transform transition-transform duration-[200ms] ease-out"
+            className="scholr-nav-bubble absolute top-0 bottom-0 left-0 w-1/3 rounded-full pointer-events-none transition-transform duration-[200ms] ease-out"
             style={{
-              transform: isCompact
-                ? `translate3d(${activeIndex * 100}%, 0, 0) scaleY(0.86)`
-                : `translate3d(${activeIndex * 100}%, 0, 0) scaleY(1)`,
+              transform: `translate3d(${activeIndex * 100}%, 0, 0)`,
             }}
           />
           {navItems.map((item) => {
@@ -356,14 +366,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => onSelectTab(item.id)}
-                className={`relative z-10 flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] min-w-[44px] rounded-full active:scale-[0.96] transition-[transform,opacity] duration-[120ms] ease-out ${
+                className={`relative z-10 flex flex-col items-center justify-center min-w-[44px] rounded-full scholr-frost-label active:scale-[0.96] transition-[min-height,padding,gap,transform,opacity] duration-[200ms] ease-out ${
+                  isCompact
+                    ? 'min-h-[44px] py-0.5 gap-0'
+                    : 'min-h-[48px] py-1.5 gap-0.5'
+                } ${
                   isActive
                     ? 'text-light-primary'
                     : 'text-light-on-surface hover:text-light-primary'
                 }`}
               >
                 <span
-                  className="material-symbols-outlined text-[20px]"
+                  className={`material-symbols-outlined transition-[font-size] duration-[200ms] ease-out ${
+                    isCompact ? 'text-[18px]' : 'text-[20px]'
+                  }`}
                   style={
                     isActive && item.id === 'saved'
                       ? { fontVariationSettings: "'FILL' 1" }
@@ -373,7 +389,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 >
                   {iconName}
                 </span>
-                <span className="font-label text-label-sm whitespace-nowrap tabular-nums">
+                <span
+                  className={`font-label whitespace-nowrap tabular-nums transition-[font-size,line-height] duration-[200ms] ease-out ${
+                    isCompact ? 'text-[11px] leading-[14px]' : 'text-label-sm'
+                  }`}
+                >
                   {item.label}
                   {typeof item.count === 'number' && item.count > 0
                     ? ` (${item.count})`

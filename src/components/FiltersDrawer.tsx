@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ASSAM_SCHOOLS } from '../data/schools';
+import React, { useEffect, useRef, useState } from 'react';
+import { fetchSchoolsCount } from '../api/schoolsApi';
 import {
   AdmissionClassOption,
   BoardType,
@@ -11,7 +11,7 @@ import {
   StreamType,
   TuitionBracket,
 } from '../types/school';
-import { DEFAULT_FILTERS, filterSchools } from '../utils/filterSchools';
+import { DEFAULT_FILTERS } from '../utils/filterSchools';
 
 interface FiltersDrawerProps {
   open: boolean;
@@ -133,10 +133,30 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
     };
   }, [isMounted, onClose]);
 
-  const previewCount = useMemo(
-    () => filterSchools(ASSAM_SCHOOLS, draft).length,
-    [draft],
-  );
+  const [previewCount, setPreviewCount] = useState<number | null>(null);
+  const [countLoading, setCountLoading] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    setCountLoading(true);
+    const timer = window.setTimeout(() => {
+      fetchSchoolsCount(draft, controller.signal)
+        .then((count) => {
+          setPreviewCount(count);
+          setCountLoading(false);
+        })
+        .catch((err) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          setCountLoading(false);
+        });
+    }, 120);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, draft]);
 
   if (!isMounted) return null;
 
@@ -596,7 +616,11 @@ export const FiltersDrawer: React.FC<FiltersDrawerProps> = ({
             }}
             className="flex-1 px-4 md:px-5 py-2.5 min-h-[44px] rounded-[14px] bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95 active:scale-[0.98] transition-[transform,opacity] duration-[120ms] ease-out whitespace-nowrap tabular-nums"
           >
-            Show {previewCount} {previewCount === 1 ? 'school' : 'schools'}
+            {previewCount === null
+              ? 'Show matching schools'
+              : countLoading
+                ? `Show ${previewCount.toLocaleString('en-US')} ${previewCount === 1 ? 'school' : 'schools'}…`
+                : `Show ${previewCount.toLocaleString('en-US')} ${previewCount === 1 ? 'school' : 'schools'}`}
           </button>
         </footer>
       </aside>

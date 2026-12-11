@@ -88,7 +88,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
 
       <section
         aria-label={mode === 'login' ? 'Sign in to Scholar' : 'Create a Scholar account'}
-        className="relative z-10 scholr-glass-panel w-full max-w-[358px] md:max-w-[440px] rounded-[30px] px-6 py-8 md:px-10 md:py-11 flex flex-col"
+        className="relative z-10 liquid-frost liquid-frost-login w-full max-w-[358px] md:max-w-[440px] px-6 py-8 md:px-10 md:py-11 flex flex-col"
       >
         {/* Brand mark & wordmark */}
         <div className="flex items-center justify-center mb-5 md:mb-7">

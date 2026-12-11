@@ -28,11 +28,16 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
 
   useEffect(() => {
     if (!school) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [school, onClose]);
 
   if (!school) return null;
@@ -66,6 +71,9 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
         <div className="relative aspect-[16/9] w-full bg-light-surface-container shrink-0">
           <img
             src={imgSrc}
+            width={640}
+            height={360}
+            decoding="async"
             alt={`${school.name} campus`}
             referrerPolicy="no-referrer"
             onError={() => {
@@ -73,7 +81,7 @@ export const SchoolDetailModal: React.FC<SchoolDetailModalProps> = ({
                 setImgSrc(school.fallbackImageUrl);
               }
             }}
-            className="w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover"
           />
           <button
             type="button"

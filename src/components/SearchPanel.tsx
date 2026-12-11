@@ -37,11 +37,11 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     <div className="relative">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-6 -inset-y-4 rounded-[30px] bg-gradient-to-r from-[#8CB8FF]/25 via-[#A5C8FF]/20 to-[#7AA8FF]/25 blur-2xl"
+        className="pointer-events-none absolute -inset-x-8 -inset-y-5 rounded-[34px] bg-gradient-to-r from-[#7AAEFF]/34 via-[#9BC3FF]/28 to-[#6FA4FF]/34 blur-2xl"
       />
       <section
         aria-label="Search schools"
-        className="relative scholr-glass-search rounded-[22px] p-3.5 md:p-4 flex flex-col gap-2.5 md:gap-3"
+        className="relative liquid-frost liquid-frost-search p-3.5 md:p-4 flex flex-col gap-2.5 md:gap-3"
       >
         <form
           onSubmit={handleSubmit}

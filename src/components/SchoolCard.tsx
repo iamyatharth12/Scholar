@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { School } from '../types/school';
 
 interface SchoolCardProps {
@@ -23,6 +23,11 @@ export const SchoolCard: React.FC<SchoolCardProps> = ({
   const [saveTick, setSaveTick] = useState(0);
   const [compareTick, setCompareTick] = useState(0);
 
+  useEffect(() => {
+    setImgSrc(school.imageUrl);
+    setImgFailed(false);
+  }, [school.id, school.imageUrl]);
+
   const handleImageError = () => {
     if (imgSrc !== school.fallbackImageUrl) {
       setImgSrc(school.fallbackImageUrl);
@@ -46,16 +51,20 @@ export const SchoolCard: React.FC<SchoolCardProps> = ({
       <button
         type="button"
         onClick={() => onSelectSchool(school)}
-        className="aspect-[16/9] w-full bg-light-surface-container rounded-t-[22px] overflow-hidden block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+        className="relative aspect-[16/9] w-full shrink-0 bg-light-surface-container rounded-t-[22px] overflow-hidden block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
         aria-label={`View details for ${school.name}`}
       >
         {!imgFailed ? (
           <img
             src={imgSrc}
+            width={640}
+            height={360}
+            loading="lazy"
+            decoding="async"
             alt={`${school.name} campus in ${school.city}`}
             referrerPolicy="no-referrer"
             onError={handleImageError}
-            className="w-full h-full object-cover transition-transform duration-300 md:hover:scale-[1.02]"
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 md:hover:scale-[1.02]"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-mint-glass via-light-surface-container-low to-light-surface-container flex flex-col items-center justify-center gap-2 p-4 text-center">

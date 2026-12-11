@@ -33,7 +33,7 @@ export const SavedView: React.FC<SavedViewProps> = ({
       </div>
 
       {schools.length === 0 ? (
-        <div className="scholr-glass-search rounded-[22px] p-8 md:p-12 text-center flex flex-col items-center gap-3">
+        <div className="liquid-frost liquid-frost-search p-8 md:p-12 text-center flex flex-col items-center gap-3">
           <span
             className="material-symbols-outlined text-[36px] text-light-primary"
             aria-hidden="true"
