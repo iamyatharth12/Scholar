@@ -30,13 +30,18 @@ export type AdmissionClassOption =
   | 'Class 11'
   | 'Class 12';
 
-export interface School {
+export interface SchoolCardSummary {
   id: string;
   name: string;
   locality: string;
   city: CityName;
   board: BoardType;
   classesLabel: string;
+  imageUrl: string;
+  fallbackImageUrl: string;
+}
+
+export interface School extends SchoolCardSummary {
   admissionClasses: Exclude<AdmissionClassOption, 'All classes'>[];
   medium: MediumType;
   streams: StreamType[];
@@ -49,8 +54,6 @@ export interface School {
   established: number;
   studentTeacherRatio: string;
   summary: string;
-  imageUrl: string;
-  fallbackImageUrl: string;
   relevanceRank: number;
 }
 

@@ -8,9 +8,17 @@ import {
   parseFiltersAndSortFromQuery,
   querySchoolById,
   querySchoolsByIds,
+  querySchoolSummariesByIds,
   querySchoolsCount,
   querySchoolsPage,
 } from './src/server/schoolsQuery.ts';
+import authHandler from './api/auth.ts';
+import profileContributionsHandler from './api/contributions/profile.ts';
+import reviewsHandler from './api/contributions/reviews.ts';
+import photosHandler from './api/contributions/photos.ts';
+import facultyHandler from './api/contributions/faculty.ts';
+import moderationHandler from './api/moderation.ts';
+import type { ApiRequest } from './src/server/httpHelpers.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,7 +28,29 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  // Photo uploads accept up to 8 MB JSON (holds 5 MB base64 image + metadata)
+  app.use('/api/contributions/photos', express.json({ limit: '8mb' }));
   app.use(express.json({ limit: '64kb' }));
+
+  // Auth, School Contributions, and Moderation API endpoints (same handlers as Vercel serverless functions)
+  app.all('/api/auth', (req, res) => {
+    void authHandler(req as unknown as ApiRequest, res);
+  });
+  app.all('/api/contributions/profile', (req, res) => {
+    void profileContributionsHandler(req as unknown as ApiRequest, res);
+  });
+  app.all('/api/contributions/reviews', (req, res) => {
+    void reviewsHandler(req as unknown as ApiRequest, res);
+  });
+  app.all('/api/contributions/photos', (req, res) => {
+    void photosHandler(req as unknown as ApiRequest, res);
+  });
+  app.all('/api/contributions/faculty', (req, res) => {
+    void facultyHandler(req as unknown as ApiRequest, res);
+  });
+  app.all('/api/moderation', (req, res) => {
+    void moderationHandler(req as unknown as ApiRequest, res);
+  });
 
   // Paginated Discover endpoint: strictly returns at most 24 school records per page
   app.get('/api/schools', async (req, res) => {
@@ -82,7 +112,11 @@ async function startServer() {
             ? rawIds.flatMap((v) => String(v).split(',')).map((s) => s.trim()).filter(Boolean)
             : [];
 
-      const items = await querySchoolsByIds(ids);
+      const fields = typeof req.query.fields === 'string' ? req.query.fields : '';
+      const items =
+        fields === 'summary'
+          ? await querySchoolSummariesByIds(ids)
+          : await querySchoolsByIds(ids);
       res.json({ items });
     } catch (err) {
       console.error('GET /api/schools/batch failed:', err);

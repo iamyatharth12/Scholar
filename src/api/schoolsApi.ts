@@ -1,8 +1,8 @@
-import { School, SchoolFilters, SortOption } from '../types/school';
+import { School, SchoolCardSummary, SchoolFilters, SortOption } from '../types/school';
 import { buildDiscoverApiSearchParams, buildFilterParams } from '../utils/urlState';
 
 export interface SchoolsPageResponse {
-  items: School[];
+  items: SchoolCardSummary[];
   totalCount: number;
   page: number;
   pageSize: number;
@@ -118,6 +118,29 @@ export async function fetchSchoolsCount(
   return payload.totalCount;
 }
 
+export async function fetchSchoolSummariesByIds(
+  ids: string[],
+  signal?: AbortSignal,
+): Promise<SchoolCardSummary[]> {
+  if (ids.length === 0) return [];
+  const params = new URLSearchParams();
+  params.set('ids', ids.join(','));
+  params.set('fields', 'summary');
+
+  const res = await fetch(`/api/schools/batch?${params.toString()}`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new SchoolsApiError('Could not load saved schools.', 'BATCH_FAILED', res.status);
+  }
+
+  const payload = (await res.json()) as { items: SchoolCardSummary[] };
+  return payload.items ?? [];
+}
+
 export async function fetchSchoolsByIds(
   ids: string[],
   signal?: AbortSignal,
@@ -133,7 +156,7 @@ export async function fetchSchoolsByIds(
   });
 
   if (!res.ok) {
-    throw new SchoolsApiError('Could not load saved schools.', 'BATCH_FAILED', res.status);
+    throw new SchoolsApiError('Could not load compared schools.', 'BATCH_FAILED', res.status);
   }
 
   const payload = (await res.json()) as { items: School[] };

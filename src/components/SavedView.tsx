@@ -1,14 +1,14 @@
 import React from 'react';
-import { School } from '../types/school';
+import { SchoolCardSummary } from '../types/school';
 import { SchoolCard } from './SchoolCard';
 
 interface SavedViewProps {
-  schools: School[];
+  schools: SchoolCardSummary[];
   savedIds: string[];
   compareIds: string[];
   onToggleSave: (id: string) => void;
   onToggleCompare: (id: string) => void;
-  onSelectSchool: (school: School) => void;
+  onSelectSchool: (school: SchoolCardSummary) => void;
   onBrowseSchools: () => void;
 }
 

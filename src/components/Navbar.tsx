@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useScrollCompact } from '../hooks/useScrollCompact';
-import { AppTab, UserSession } from '../types/school';
+import type { AuthUser } from '../types/contributions';
+import { AppTab } from '../types/school';
 import { BrandMark } from './BrandMark';
 
 interface NavbarProps {
@@ -8,9 +9,10 @@ interface NavbarProps {
   onSelectTab: (tab: AppTab) => void;
   compareCount: number;
   savedCount: number;
-  user: UserSession | null;
+  user: AuthUser | null;
   onOpenLogin: () => void;
   onSignOut: () => void;
+  onOpenModeration?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -21,6 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   user,
   onOpenLogin,
   onSignOut,
+  onOpenModeration,
 }) => {
   const isCompact = useScrollCompact({
     enterOffset: 48,
@@ -125,7 +128,28 @@ export const Navbar: React.FC<NavbarProps> = ({
           <p className="font-body text-label-sm text-light-on-surface-variant truncate">
             {user.email}
           </p>
+          {user.isModerator && (
+            <p className="font-label text-[11px] text-light-primary mt-0.5">
+              Moderator
+            </p>
+          )}
         </div>
+        {user.isModerator && onOpenModeration && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setAccountOpen(false);
+              onOpenModeration();
+            }}
+            className="w-full text-left px-3 py-2 rounded-[12px] font-label text-label-md text-light-primary hover:bg-mint-glass/60 flex items-center justify-between"
+          >
+            <span>Moderation queue</span>
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              verified_user
+            </span>
+          </button>
+        )}
         <button
           type="button"
           role="menuitem"

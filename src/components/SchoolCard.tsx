@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { School } from '../types/school';
+import { SchoolCardSummary } from '../types/school';
 
 interface SchoolCardProps {
-  school: School;
+  school: SchoolCardSummary;
   isSaved: boolean;
   isCompared: boolean;
+  eager?: boolean;
   onToggleSave: (id: string) => void;
   onToggleCompare: (id: string) => void;
-  onSelectSchool: (school: School) => void;
+  onSelectSchool: (school: SchoolCardSummary) => void;
 }
 
 export const SchoolCard: React.FC<SchoolCardProps> = ({
   school,
   isSaved,
   isCompared,
+  eager = false,
   onToggleSave,
   onToggleCompare,
   onSelectSchool,
@@ -59,7 +61,7 @@ export const SchoolCard: React.FC<SchoolCardProps> = ({
             src={imgSrc}
             width={640}
             height={360}
-            loading="lazy"
+            loading={eager ? 'eager' : 'lazy'}
             decoding="async"
             alt={`${school.name} campus in ${school.city}`}
             referrerPolicy="no-referrer"

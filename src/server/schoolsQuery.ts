@@ -6,6 +6,7 @@ import type {
   FacilityKey,
   MediumType,
   School,
+  SchoolCardSummary,
   SchoolFilters,
   SchoolTypeTag,
   SortOption,
@@ -21,6 +22,9 @@ import {
 
 export const PAGE_SIZE = 24;
 
+export const SCHOOL_CARD_COLUMNS =
+  'id,name,locality,city,board,classes_label,image_url,fallback_image_url';
+
 export interface SchoolsQueryInput {
   page: number;
   pageSize?: number;
@@ -29,7 +33,7 @@ export interface SchoolsQueryInput {
 }
 
 export interface SchoolsPageResult {
-  items: School[];
+  items: SchoolCardSummary[];
   totalCount: number;
   page: number;
   pageSize: number;
@@ -274,6 +278,33 @@ function sanitizeImageUrl(raw: unknown, fallback: string): string {
   return fallback;
 }
 
+export function toSchoolCardSummary(school: School): SchoolCardSummary {
+  return {
+    id: school.id,
+    name: school.name,
+    locality: school.locality,
+    city: school.city,
+    board: school.board,
+    classesLabel: school.classesLabel,
+    imageUrl: school.imageUrl,
+    fallbackImageUrl: school.fallbackImageUrl,
+  };
+}
+
+function mapSupabaseRowToSchoolCard(row: Record<string, unknown>): SchoolCardSummary {
+  const fallbackImg = '/images/campus_faculty_guwahati_1796824804160.jpg';
+  return {
+    id: String(row.id),
+    name: String(row.name ?? ''),
+    locality: String(row.locality ?? ''),
+    city: String(row.city ?? 'Guwahati') as CityName,
+    board: String(row.board ?? 'CBSE') as BoardType,
+    classesLabel: String(row.classes_label ?? row.classesLabel ?? ''),
+    imageUrl: sanitizeImageUrl(row.image_url ?? row.imageUrl, fallbackImg),
+    fallbackImageUrl: sanitizeImageUrl(row.fallback_image_url ?? row.fallbackImageUrl, fallbackImg),
+  };
+}
+
 function mapSupabaseRowToSchool(row: Record<string, unknown>): School {
   const fallbackImg = '/images/campus_faculty_guwahati_1796824804160.jpg';
   const facilitiesRaw = (row.facilities as Record<string, boolean> | undefined) ?? {};
@@ -416,7 +447,7 @@ export async function querySchoolsPage(
   const supabase = getSupabaseClient();
   if (supabase) {
     let dbQuery = applySupabaseFilters(
-      supabase.from('schools').select('*', { count: 'exact' }),
+      supabase.from('schools').select(SCHOOL_CARD_COLUMNS, { count: 'exact' }),
       input.filters,
     );
 
@@ -461,7 +492,7 @@ export async function querySchoolsPage(
         ? []
         : (data ?? [])
             .slice(0, pageSize)
-            .map((row: Record<string, unknown>) => mapSupabaseRowToSchool(row));
+            .map((row: Record<string, unknown>) => mapSupabaseRowToSchoolCard(row));
 
       return {
         items,
@@ -475,14 +506,16 @@ export async function querySchoolsPage(
     }
   }
 
-  // Server-side 1,000-school catalog fallback: filter -> stable sort (with id tie-breaker) -> 24-row slice
+  // Server-side 1,000-school catalog fallback: filter -> stable sort (with id tie-breaker) -> 24-row card summary slice
   const catalog = getAssamSchoolsCatalog();
   const filtered = filterSchools(catalog, input.filters);
   const sorted = sortSchoolsStable(filtered, input.sortBy);
   const totalCount = sorted.length;
   const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize);
   const outOfRange = totalCount > 0 && page > totalPages;
-  const items = outOfRange ? [] : sorted.slice(from, from + pageSize);
+  const items = outOfRange
+    ? []
+    : sorted.slice(from, from + pageSize).map(toSchoolCardSummary);
 
   return {
     items,
@@ -573,4 +606,41 @@ export async function querySchoolsByIds(ids: string[]): Promise<School[]> {
   }
 
   return getSchoolsFromCatalogByIds(cleanIds);
+}
+
+export async function querySchoolSummariesByIds(ids: string[]): Promise<SchoolCardSummary[]> {
+  const cleanIds = Array.from(
+    new Set(
+      ids
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0 && id.length <= 128 && /^[a-zA-Z0-9_-]+$/.test(id)),
+    ),
+  ).slice(0, 50);
+
+  if (cleanIds.length === 0) return [];
+
+  const supabase = getSupabaseClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('schools')
+      .select(SCHOOL_CARD_COLUMNS)
+      .in('id', cleanIds);
+    if (error) {
+      if (!isMissingSchoolsTableError(error)) {
+        throw new Error(`Supabase school summary batch lookup failed: ${error.message}`);
+      }
+    } else {
+      const map = new Map(
+        (data ?? []).map((row: Record<string, unknown>) => {
+          const mapped = mapSupabaseRowToSchoolCard(row);
+          return [mapped.id, mapped] as const;
+        }),
+      );
+      return cleanIds
+        .map((id) => map.get(id))
+        .filter((s): s is SchoolCardSummary => Boolean(s));
+    }
+  }
+
+  return getSchoolsFromCatalogByIds(cleanIds).map(toSchoolCardSummary);
 }

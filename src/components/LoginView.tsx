@@ -1,9 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { UserSession } from '../types/school';
+import React, { useEffect, useState } from 'react';
+import {
+  AuthApiError,
+  fetchAuthStatus,
+  loginWithSupabase,
+  requestPasswordReset,
+  signUpWithSupabase,
+} from '../api/authApi';
+import type { AuthUser } from '../types/contributions';
 import { BrandMark } from './BrandMark';
 
 interface LoginViewProps {
-  onSuccess: (user: UserSession) => void;
+  onSuccess: (user: AuthUser) => void;
   onCancel: () => void;
 }
 
@@ -16,54 +23,96 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const submitTimerRef = useRef<number | null>(null);
+  const [authConfigured, setAuthConfigured] = useState<boolean | null>(null);
 
   useEffect(() => {
+    let active = true;
+    fetchAuthStatus()
+      .then((status) => {
+        if (active) setAuthConfigured(status.authConfigured);
+      })
+      .catch(() => {
+        if (active) setAuthConfigured(false);
+      });
     return () => {
-      if (submitTimerRef.current !== null) {
-        window.clearTimeout(submitTimerRef.current);
-      }
+      active = false;
     };
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     setError(null);
     setNotice(null);
 
-    if (!email.trim() || !email.includes('@')) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (password.length < 4) {
-      setError('Please enter a password with at least 4 characters.');
+    if (password.length < 6) {
+      setError('Please enter a password with at least 6 characters.');
       return;
     }
-    if (mode === 'signup' && !name.trim()) {
-      setError('Please enter your name to create an account.');
+    if (mode === 'signup' && name.trim().length < 2) {
+      setError('Please enter your full name to create an account.');
       return;
     }
-
-    const derivedName =
-      name.trim() ||
-      email
-        .split('@')[0]
-        .replace(/[._-]+/g, ' ')
-        .replace(/\b\w/g, (c) => c.toUpperCase());
 
     setIsSubmitting(true);
-    submitTimerRef.current = window.setTimeout(() => {
-      onSuccess({
-        name: derivedName,
-        email: email.trim(),
-      });
-    }, 420);
+    try {
+      if (mode === 'login') {
+        const signedInUser = await loginWithSupabase(trimmedEmail, password);
+        onSuccess(signedInUser);
+      } else {
+        const result = await signUpWithSupabase(name.trim(), trimmedEmail, password);
+        if (result.emailConfirmationRequired || !result.user) {
+          setNotice(
+            result.message ||
+              'Account created. Confirm your email address before signing in.',
+          );
+          setMode('login');
+          setPassword('');
+        } else {
+          onSuccess(result.user);
+        }
+      }
+    } catch (err) {
+      if (err instanceof AuthApiError) {
+        setError(err.message);
+      } else {
+        setError('Unable to reach authentication service. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError(null);
+    setNotice(null);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setNotice('Enter your email address above, then click Forgot password again.');
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const msg = await requestPasswordReset(trimmedEmail);
+      setNotice(msg);
+    } catch (err) {
+      setError(
+        err instanceof AuthApiError
+          ? err.message
+          : 'Could not send password reset email.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <main className="min-h-screen w-full scholr-ambient-bg flex flex-col items-center justify-center px-gutter-md py-gutter-lg relative overflow-hidden">
-      {/* Blurred ambient blue & warm cream light orbs behind frosted panel */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 overflow-hidden"
@@ -90,20 +139,29 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
         aria-label={mode === 'login' ? 'Sign in to Scholar' : 'Create a Scholar account'}
         className="relative z-10 liquid-frost liquid-frost-login w-full max-w-[358px] md:max-w-[440px] px-6 py-8 md:px-10 md:py-11 flex flex-col"
       >
-        {/* Brand mark & wordmark */}
         <div className="flex items-center justify-center mb-5 md:mb-7">
           <BrandMark size="md" textClassName="text-headline-md" />
         </div>
 
-        {/* Heading & subtitle */}
         <div className="text-center mb-6 md:mb-8">
           <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface mb-1.5 md:mb-2">
-            {mode === 'login' ? 'Welcome to Scholar' : 'Create your account'}
+            {mode === 'login' ? 'Sign in to Scholar' : 'Create your account'}
           </h1>
           <p className="font-body text-body-md md:text-body-lg text-light-on-surface-variant">
-            Find and compare schools in Assam.
+            Sign in with Supabase Auth to submit school reviews, campus photos, and faculty updates.
           </p>
         </div>
+
+        {authConfigured === false && (
+          <div
+            role="status"
+            className="mb-4 px-3.5 py-2.5 rounded-[14px] bg-amber-50 border border-amber-200 text-amber-950 font-body text-body-md"
+          >
+            Supabase Auth is not connected on this server yet. Add{' '}
+            <span className="font-label">SUPABASE_URL</span> and{' '}
+            <span className="font-label">SUPABASE_ANON_KEY</span> in Settings → Secrets to enable verified accounts and contributions.
+          </div>
+        )}
 
         {error && (
           <div
@@ -123,7 +181,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
           </div>
         )}
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 md:gap-5" noValidate>
           {mode === 'signup' && (
             <label className="flex flex-col gap-1.5 w-full">
@@ -166,7 +223,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder="Minimum 6 characters"
                   className="w-full pl-3.5 md:pl-gutter-md pr-11 py-2.5 md:py-3 rounded-[14px] bg-white/80 backdrop-blur-sm border border-light-outline-variant text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"
                 />
                 <button
@@ -186,15 +243,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => {
-                    setError(null);
-                    setNotice(
-                      email.trim()
-                        ? `Password reset instructions prepared for ${email.trim()}.`
-                        : 'Enter your email address above, then click Forgot password again.',
-                    );
-                  }}
-                  className="font-label text-label-md text-light-primary underline underline-offset-4 hover:opacity-80"
+                  disabled={isSubmitting || authConfigured === false}
+                  onClick={handleForgotPassword}
+                  className="font-label text-label-md text-light-primary underline underline-offset-4 hover:opacity-80 disabled:opacity-50"
                 >
                   Forgot password?
                 </button>
@@ -204,9 +255,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
 
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || authConfigured === false}
             aria-busy={isSubmitting}
-            className="w-full mt-1 md:mt-2 min-h-[46px] inline-flex items-center justify-center gap-2 px-gutter-lg py-3 md:py-3.5 rounded-[14px] bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_6px_16px_-4px_rgba(23,82,209,0.45)] hover:opacity-95 active:scale-[0.98] disabled:opacity-85 disabled:cursor-wait transition-[transform,opacity] duration-[120ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
+            className="w-full mt-1 md:mt-2 min-h-[46px] inline-flex items-center justify-center gap-2 px-gutter-lg py-3 md:py-3.5 rounded-[14px] bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_6px_16px_-4px_rgba(23,82,209,0.45)] hover:opacity-95 active:scale-[0.98] disabled:opacity-55 disabled:cursor-not-allowed transition-[transform,opacity] duration-[120ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
           >
             {isSubmitting ? (
               <>
@@ -222,7 +273,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess, onCancel }) => 
           </button>
         </form>
 
-        {/* Footer link */}
         <p className="text-center mt-5 md:mt-6 font-body text-body-md text-light-on-surface">
           <span>
             {mode === 'login'

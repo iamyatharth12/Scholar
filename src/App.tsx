@@ -1,28 +1,31 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { logoutFromSupabase } from './api/authApi';
 import {
   SchoolsApiError,
   SchoolsPageResponse,
   fetchSchoolById,
+  fetchSchoolSummariesByIds,
   fetchSchoolsByIds,
   fetchSchoolsPage,
 } from './api/schoolsApi';
 import { CompareView } from './components/CompareView';
 import { FiltersDrawer } from './components/FiltersDrawer';
 import { LoginView } from './components/LoginView';
+import { ModerationView } from './components/ModerationView';
 import { Navbar } from './components/Navbar';
 import { Pagination } from './components/Pagination';
 import { SavedView } from './components/SavedView';
 import { SchoolCard } from './components/SchoolCard';
 import { SchoolDetailModal } from './components/SchoolDetailModal';
 import { SearchPanel } from './components/SearchPanel';
-import { ASSAM_SCHOOLS } from './data/schools';
+import type { AuthUser } from './types/contributions';
 import {
   AppTab,
   CityName,
   School,
+  SchoolCardSummary,
   SchoolFilters,
   SortOption,
-  UserSession,
 } from './types/school';
 import { DEFAULT_FILTERS, getActiveFilterChips } from './utils/filterSchools';
 import {
@@ -42,7 +45,6 @@ import {
 
 const STORAGE_SAVED_KEY = 'scholr_saved_ids_v1';
 const STORAGE_COMPARE_KEY = 'scholr_compare_ids_v1';
-const STORAGE_USER_KEY = 'scholr_user_v1';
 const MAX_PAGE_CACHE_ENTRIES = 40;
 const SKELETON_COUNT = 24;
 
@@ -60,16 +62,6 @@ function readStoredIds(key: string): string[] {
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
-  }
-}
-
-function readStoredUser(): UserSession | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_USER_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as UserSession;
-  } catch {
-    return null;
   }
 }
 
@@ -103,6 +95,7 @@ export function App() {
     parseAppUrlState(typeof window !== 'undefined' ? window.location.search : ''),
   );
   const [showLogin, setShowLogin] = useState(false);
+  const [showModeration, setShowModeration] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [savedIds, setSavedIds] = useState<string[]>(() =>
@@ -111,18 +104,16 @@ export function App() {
   const [compareIds, setCompareIds] = useState<string[]>(() =>
     readStoredIds(STORAGE_COMPARE_KEY),
   );
-  const [user, setUser] = useState<UserSession | null>(() => readStoredUser());
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [discoverFadeKey, setDiscoverFadeKey] = useState(0);
 
-  // Known school records indexed by ID (seeded with curated set + populated from server pages & batch hydration)
-  const [schoolsById, setSchoolsById] = useState<Record<string, School>>(() => {
-    const initial: Record<string, School> = {};
-    for (const school of ASSAM_SCHOOLS) {
-      initial[school.id] = school;
-    }
-    return initial;
-  });
+  // Lightweight card summaries fetched on demand from Discover pages & Saved hydration
+  const [schoolSummariesById, setSchoolSummariesById] = useState<
+    Record<string, SchoolCardSummary>
+  >({});
+  // Full school profile records fetched strictly on demand when opening a profile or Compare tab
+  const [schoolDetailsById, setSchoolDetailsById] = useState<Record<string, School>>({});
 
   // In-memory LRU page cache so tab switches & Back/Forward render the matching Discover page immediately
   const pageCacheRef = useRef<Map<string, SchoolsPageResponse>>(new Map());
@@ -135,6 +126,8 @@ export function App() {
 
   const [hydratingSavedCompare, setHydratingSavedCompare] = useState(false);
   const [selectedSchoolLoading, setSelectedSchoolLoading] = useState(false);
+  const [selectedSchoolError, setSelectedSchoolError] = useState<string | null>(null);
+  const [selectedSchoolRetryTick, setSelectedSchoolRetryTick] = useState(0);
 
   const browseHeadingRef = useRef<HTMLDivElement>(null);
   const pendingScrollRef = useRef<PendingScrollAction | null>({
@@ -163,14 +156,49 @@ export function App() {
     return pageCacheRef.current.get(discoverQueryKey) ?? null;
   }, [discoverQueryKey, invalidPage, pageCacheVersion]);
 
-  const mergeSchoolsIntoIndex = useCallback((list: School[]) => {
+  const mergeSchoolSummaries = useCallback((list: SchoolCardSummary[]) => {
     if (list.length === 0) return;
-    setSchoolsById((prev) => {
+    setSchoolSummariesById((prev) => {
       let changed = false;
       const next = { ...prev };
       for (const s of list) {
         if (!next[s.id]) {
           next[s.id] = s;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, []);
+
+  const mergeSchoolDetails = useCallback((list: School[]) => {
+    if (list.length === 0) return;
+    setSchoolDetailsById((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const s of list) {
+        if (!next[s.id]) {
+          next[s.id] = s;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+    setSchoolSummariesById((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const s of list) {
+        if (!next[s.id]) {
+          next[s.id] = {
+            id: s.id,
+            name: s.name,
+            locality: s.locality,
+            city: s.city,
+            board: s.board,
+            classesLabel: s.classesLabel,
+            imageUrl: s.imageUrl,
+            fallbackImageUrl: s.fallbackImageUrl,
+          };
           changed = true;
         }
       }
@@ -289,7 +317,7 @@ export function App() {
     if (cached && retryTick === 0) {
       setDiscoverLoading(false);
       setDiscoverError(null);
-      mergeSchoolsIntoIndex(cached.items);
+      mergeSchoolSummaries(cached.items);
       return;
     }
 
@@ -310,7 +338,7 @@ export function App() {
           if (oldest !== undefined) pageCacheRef.current.delete(oldest);
         }
 
-        mergeSchoolsIntoIndex(result.items);
+        mergeSchoolSummaries(result.items);
         setPageCacheVersion((v) => v + 1);
         setDiscoverLoading(false);
         setDiscoverError(null);
@@ -335,52 +363,90 @@ export function App() {
     discoverQueryKey,
     filters,
     invalidPage,
-    mergeSchoolsIntoIndex,
+    mergeSchoolSummaries,
     page,
     retryTick,
     sortBy,
   ]);
 
-  // Hydrate saved & compared school records that aren't already in our local index (e.g., from pages 2–42)
+  // Hydrate Saved or Compare strictly on demand when that tab is open (zero requests while on Discover)
   useEffect(() => {
-    const neededIds = Array.from(new Set([...savedIds, ...compareIds])).filter(
-      (id) => !schoolsById[id],
-    );
-    if (neededIds.length === 0) {
+    if (activeTab === 'discover') {
       setHydratingSavedCompare(false);
       return;
     }
 
-    const controller = new AbortController();
-    setHydratingSavedCompare(true);
-
-    fetchSchoolsByIds(neededIds, controller.signal)
-      .then((items) => {
-        mergeSchoolsIntoIndex(items);
+    if (activeTab === 'saved') {
+      const neededIds = savedIds.filter((id) => !schoolSummariesById[id]);
+      if (neededIds.length === 0) {
         setHydratingSavedCompare(false);
-      })
-      .catch((err) => {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
+        return;
+      }
+
+      const controller = new AbortController();
+      setHydratingSavedCompare(true);
+
+      fetchSchoolSummariesByIds(neededIds, controller.signal)
+        .then((items) => {
+          mergeSchoolSummaries(items);
+          setHydratingSavedCompare(false);
+        })
+        .catch((err) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          setHydratingSavedCompare(false);
+        });
+
+      return () => controller.abort();
+    }
+
+    if (activeTab === 'compare') {
+      const neededIds = compareIds.filter((id) => !schoolDetailsById[id]);
+      if (neededIds.length === 0) {
         setHydratingSavedCompare(false);
-      });
+        return;
+      }
 
-    return () => controller.abort();
-  }, [savedIds, compareIds, schoolsById, mergeSchoolsIntoIndex]);
+      const controller = new AbortController();
+      setHydratingSavedCompare(true);
 
-  // Hydrate deep-linked school profile (?school=<id>) if not yet in cache
+      fetchSchoolsByIds(neededIds, controller.signal)
+        .then((items) => {
+          mergeSchoolDetails(items);
+          setHydratingSavedCompare(false);
+        })
+        .catch((err) => {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          setHydratingSavedCompare(false);
+        });
+
+      return () => controller.abort();
+    }
+  }, [
+    activeTab,
+    savedIds,
+    compareIds,
+    schoolSummariesById,
+    schoolDetailsById,
+    mergeSchoolSummaries,
+    mergeSchoolDetails,
+  ]);
+
+  // Fetch full school details strictly when a school profile opens (?school=<id>)
   useEffect(() => {
-    if (!schoolId || schoolsById[schoolId]) {
+    if (!schoolId || schoolDetailsById[schoolId]) {
       setSelectedSchoolLoading(false);
+      setSelectedSchoolError(null);
       return;
     }
 
     const controller = new AbortController();
     setSelectedSchoolLoading(true);
+    setSelectedSchoolError(null);
 
     fetchSchoolById(schoolId, controller.signal)
       .then((school) => {
         if (school) {
-          mergeSchoolsIntoIndex([school]);
+          mergeSchoolDetails([school]);
         } else {
           // School ID not found; remove invalid school param without losing Discover state
           commitUrlState(
@@ -393,11 +459,22 @@ export function App() {
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
+        setSelectedSchoolError(
+          err instanceof SchoolsApiError
+            ? err.message
+            : 'Could not load full school details. Please try again.',
+        );
         setSelectedSchoolLoading(false);
       });
 
     return () => controller.abort();
-  }, [schoolId, schoolsById, mergeSchoolsIntoIndex, commitUrlState]);
+  }, [
+    schoolId,
+    schoolDetailsById,
+    selectedSchoolRetryTick,
+    mergeSchoolDetails,
+    commitUrlState,
+  ]);
 
   // Determine whether the current view's matching results & layout are ready for scroll restoration
   const isLayoutReadyForScroll = useMemo(() => {
@@ -485,41 +562,37 @@ export function App() {
   }, [compareIds]);
 
   useEffect(() => {
-    if (user) {
-      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(STORAGE_USER_KEY);
-    }
-  }, [user]);
-
-  useEffect(() => {
     if (!toastMessage) return;
     const timer = window.setTimeout(() => setToastMessage(null), 2600);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
   const activeChips = useMemo(() => getActiveFilterChips(filters), [filters]);
-  const selectedSchool = schoolId ? schoolsById[schoolId] ?? null : null;
+  const selectedSchoolDetails = schoolId ? schoolDetailsById[schoolId] ?? null : null;
+  const selectedSchoolSummary = schoolId
+    ? schoolSummariesById[schoolId] ?? selectedSchoolDetails ?? null
+    : null;
 
   const savedSchools = useMemo(
     () =>
       savedIds
-        .map((id) => schoolsById[id])
-        .filter((s): s is School => Boolean(s)),
-    [savedIds, schoolsById],
+        .map((id) => schoolSummariesById[id])
+        .filter((s): s is SchoolCardSummary => Boolean(s)),
+    [savedIds, schoolSummariesById],
   );
 
   const compareSchools = useMemo(
     () =>
       compareIds
-        .map((id) => schoolsById[id])
+        .map((id) => schoolDetailsById[id])
         .filter((s): s is School => Boolean(s)),
-    [compareIds, schoolsById],
+    [compareIds, schoolDetailsById],
   );
 
   // Navigation & filter mutation handlers
   const handleSelectTab = useCallback(
     (nextTab: AppTab) => {
+      setShowModeration(false);
       const current = urlStateRef.current;
       if (current.tab === nextTab && !current.schoolId) return;
 
@@ -615,15 +688,15 @@ export function App() {
   );
 
   const handleOpenSchool = useCallback(
-    (school: School) => {
-      mergeSchoolsIntoIndex([school]);
+    (school: SchoolCardSummary) => {
+      mergeSchoolSummaries([school]);
       openedSchoolViaPushRef.current = true;
       commitUrlState(
         { ...urlStateRef.current, schoolId: school.id },
         { historyMode: 'push', scrollAction: { type: 'none' } },
       );
     },
-    [commitUrlState, mergeSchoolsIntoIndex],
+    [commitUrlState, mergeSchoolSummaries],
   );
 
   const handleCloseSchool = useCallback(() => {
@@ -673,7 +746,12 @@ export function App() {
           setDiscoverFadeKey((k) => k + 1);
           setShowLogin(false);
           setToastMessage(`Signed in as ${signedInUser.name}`);
-          handleSelectTab('discover');
+          if (!urlStateRef.current.schoolId) {
+            pendingScrollRef.current = {
+              type: 'restore',
+              targetKey: getScrollKeyForState(urlStateRef.current),
+            };
+          }
         }}
         onCancel={() => {
           setShowLogin(false);
@@ -725,8 +803,14 @@ export function App() {
           saveScrollPosition(currentScrollKeyRef.current, readScrollTop());
           setShowLogin(true);
         }}
+        onOpenModeration={() => {
+          saveScrollPosition(currentScrollKeyRef.current, readScrollTop());
+          setShowModeration(true);
+        }}
         onSignOut={() => {
+          void logoutFromSupabase();
           setUser(null);
+          setShowModeration(false);
           setToastMessage('Signed out');
         }}
       />
@@ -735,6 +819,20 @@ export function App() {
         style={{ paddingBottom: 'calc(7.75rem + env(safe-area-inset-bottom))' }}
         className="relative z-10 w-full max-w-[960px] mx-auto px-gutter-md md:px-gutter-lg pt-3 md:pt-9 md:!pb-14 flex flex-col gap-5 md:gap-7"
       >
+        {showModeration ? (
+          <ModerationView
+            user={user}
+            onClose={() => {
+              setShowModeration(false);
+              pendingScrollRef.current = {
+                type: 'restore',
+                targetKey: getScrollKeyForState(urlStateRef.current),
+              };
+            }}
+            onNotify={(msg) => setToastMessage(msg)}
+          />
+        ) : (
+          <>
         {activeTab === 'discover' && (
           <>
             {/* 1. Compact Heading */}
@@ -1033,10 +1131,11 @@ export function App() {
               ) : (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-stretch">
-                    {schoolsOnPage.map((school) => (
+                    {schoolsOnPage.map((school, idx) => (
                       <SchoolCard
                         key={school.id}
                         school={school}
+                        eager={idx < 2}
                         isSaved={savedIds.includes(school.id)}
                         isCompared={compareIds.includes(school.id)}
                         onToggleSave={handleToggleSave}
@@ -1083,6 +1182,8 @@ export function App() {
             onBrowseSchools={() => handleSelectTab('discover')}
           />
         )}
+          </>
+        )}
       </main>
 
       <FiltersDrawer
@@ -1093,15 +1194,24 @@ export function App() {
       />
 
       <SchoolDetailModal
-        school={selectedSchool}
-        isSaved={selectedSchool ? savedIds.includes(selectedSchool.id) : false}
-        isCompared={selectedSchool ? compareIds.includes(selectedSchool.id) : false}
+        schoolSummary={selectedSchoolSummary}
+        schoolDetails={selectedSchoolDetails}
+        detailsLoading={selectedSchoolLoading}
+        detailsError={selectedSchoolError}
+        onRetryDetails={() => setSelectedSchoolRetryTick((t) => t + 1)}
+        isSaved={schoolId ? savedIds.includes(schoolId) : false}
+        isCompared={schoolId ? compareIds.includes(schoolId) : false}
+        user={user}
         onClose={handleCloseSchool}
         onToggleSave={handleToggleSave}
         onToggleCompare={handleToggleCompare}
+        onRequireLogin={() => {
+          setShowLogin(true);
+        }}
+        onNotify={(msg) => setToastMessage(msg)}
       />
 
-      {selectedSchoolLoading && !selectedSchool && (
+      {selectedSchoolLoading && !selectedSchoolSummary && (
         <div
           role="status"
           className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/25 backdrop-blur-[2px]"

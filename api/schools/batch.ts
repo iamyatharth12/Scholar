@@ -1,5 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { querySchoolsByIds } from '../../src/server/schoolsQuery.ts';
+import {
+  querySchoolsByIds,
+  querySchoolSummariesByIds,
+} from '../../src/server/schoolsQuery.ts';
 
 type VercelLikeRequest = IncomingMessage & {
   query?: Record<string, string | string[] | undefined>;
@@ -20,6 +23,8 @@ export default async function handler(req: VercelLikeRequest, res: ServerRespons
   try {
     const url = new URL(req.url || '/', 'http://localhost');
     const rawIds = req.query?.ids ?? url.searchParams.getAll('ids');
+    const rawFields = req.query?.fields ?? url.searchParams.get('fields') ?? '';
+    const fields = Array.isArray(rawFields) ? rawFields[0] : rawFields;
     const ids =
       typeof rawIds === 'string'
         ? rawIds
@@ -33,7 +38,10 @@ export default async function handler(req: VercelLikeRequest, res: ServerRespons
               .filter(Boolean)
           : [];
 
-    const items = await querySchoolsByIds(ids);
+    const items =
+      fields === 'summary'
+        ? await querySchoolSummariesByIds(ids)
+        : await querySchoolsByIds(ids);
     sendJson(res, 200, { items });
   } catch (err) {
     console.error('GET /api/schools/batch failed:', err);
