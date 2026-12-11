@@ -173,7 +173,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Desktop Fixed Header: zero wrapper top padding/sticky offset; translates cleanly from 24px (expanded) to 8px (compact) */}
       <header
         data-nav-state={isCompact ? 'compact' : 'expanded'}
-        className="hidden md:grid fixed top-0 inset-x-0 z-30 w-full grid-cols-[1fr_auto_1fr] items-center gap-4 px-gutter-lg pointer-events-none transition-transform duration-[200ms] ease-out"
+        className="hidden md:grid fixed top-0 inset-x-0 box-border z-30 grid-cols-[1fr_auto_1fr] items-center gap-4 px-gutter-lg pointer-events-none transition-transform duration-[200ms] ease-out"
         style={{
           transform: isCompact
             ? 'translate3d(0, 8px, 0)'

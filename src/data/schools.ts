@@ -9,10 +9,10 @@ const IMG_MARIA =
 const IMG_ARMY_FACULTY =
   'https://lh3.googleusercontent.com/aida/ALJJyrAeo4zJ8phioQVbJDKKH8l9HSmqWY8PjvOCqhmZy3E3tMzyEZE33x9T1dEDeN7Pq1yiNjlK-MRVhZKNroziDrGMJfLeR-eE3zL2bXX8RVH56SXvNvU5pMvI-sETqQpc8eqYoPZBAW0lFO80WkbXKFVUZbAyIqLSQu8WRQgNE0U3zc--MxMCuDtT2_vt5yrRIoFDo1_uxpntdOLMCzovr5F0RdaTqA2n8MPB1b5HNBMf8NHyYi6IZmlOw6MKqZA';
 
-const FALLBACK_FACULTY = '/src/assets/images/campus_faculty_guwahati_1796824804160.jpg';
-const FALLBACK_SARALA = '/src/assets/images/campus_sarala_birla_1796824804488.jpg';
-const FALLBACK_JORHAT = '/src/assets/images/campus_jorhat_heritage_1796824804197.jpg';
-const FALLBACK_DIBRUGARH = '/src/assets/images/campus_dibrugarh_academy_1796824805642.jpg';
+const FALLBACK_FACULTY = '/images/campus_faculty_guwahati_1796824804160.jpg';
+const FALLBACK_SARALA = '/images/campus_sarala_birla_1796824804488.jpg';
+const FALLBACK_JORHAT = '/images/campus_jorhat_heritage_1796824804197.jpg';
+const FALLBACK_DIBRUGARH = '/images/campus_dibrugarh_academy_1796824805642.jpg';
 
 export const ASSAM_SCHOOLS: School[] = [
   {

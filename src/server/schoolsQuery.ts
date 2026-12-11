@@ -83,8 +83,13 @@ let supabaseClient: SupabaseClient | null | undefined;
 
 function getSupabaseClient(): SupabaseClient | null {
   if (supabaseClient !== undefined) return supabaseClient;
-  const url = process.env.SUPABASE_URL?.trim();
-  const key = process.env.SUPABASE_ANON_KEY?.trim();
+  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)?.trim();
+  const key = (
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  )?.trim();
   if (!url || !key) {
     supabaseClient = null;
     return null;
@@ -93,6 +98,18 @@ function getSupabaseClient(): SupabaseClient | null {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   return supabaseClient;
+}
+
+function isMissingSchoolsTableError(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  const code = error.code ?? '';
+  const msg = (error.message ?? '').toLowerCase();
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    msg.includes('could not find the table') ||
+    (msg.includes('relation') && msg.includes('does not exist'))
+  );
 }
 
 /**
@@ -240,7 +257,7 @@ export function sortSchoolsStable(schools: School[], sortBy: SortOption): School
 }
 
 function mapSupabaseRowToSchool(row: Record<string, unknown>): School {
-  const fallbackImg = '/src/assets/images/campus_faculty_guwahati_1796824804160.jpg';
+  const fallbackImg = '/images/campus_faculty_guwahati_1796824804160.jpg';
   const facilitiesRaw = (row.facilities as Record<string, boolean> | undefined) ?? {};
   return {
     id: String(row.id),
@@ -413,25 +430,31 @@ export async function querySchoolsPage(
 
     const { data, count, error } = await dbQuery.range(from, to);
     if (error) {
-      throw new Error(`Supabase schools query failed: ${error.message}`);
+      if (isMissingSchoolsTableError(error)) {
+        console.warn('Supabase schools table not provisioned yet; falling back to catalog.');
+      } else {
+        throw new Error(`Supabase schools query failed: ${error.message}`);
+      }
+    } else {
+      const totalCount = count ?? 0;
+      const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize);
+      const outOfRange = totalCount > 0 && page > totalPages;
+      const items = outOfRange
+        ? []
+        : (data ?? [])
+            .slice(0, pageSize)
+            .map((row: Record<string, unknown>) => mapSupabaseRowToSchool(row));
+
+      return {
+        items,
+        totalCount,
+        page,
+        pageSize,
+        totalPages,
+        outOfRange,
+        source: 'supabase',
+      };
     }
-
-    const totalCount = count ?? 0;
-    const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize);
-    const outOfRange = totalCount > 0 && page > totalPages;
-    const items = outOfRange
-      ? []
-      : (data ?? []).slice(0, pageSize).map((row: Record<string, unknown>) => mapSupabaseRowToSchool(row));
-
-    return {
-      items,
-      totalCount,
-      page,
-      pageSize,
-      totalPages,
-      outOfRange,
-      source: 'supabase',
-    };
   }
 
   // Server-side 1,000-school catalog fallback: filter -> stable sort (with id tie-breaker) -> 24-row slice
@@ -463,9 +486,12 @@ export async function querySchoolsCount(filters: SchoolFilters): Promise<number>
     );
     const { count, error } = await dbQuery;
     if (error) {
-      throw new Error(`Supabase schools count failed: ${error.message}`);
+      if (!isMissingSchoolsTableError(error)) {
+        throw new Error(`Supabase schools count failed: ${error.message}`);
+      }
+    } else {
+      return count ?? 0;
     }
-    return count ?? 0;
   }
 
   return filterSchools(getAssamSchoolsCatalog(), filters).length;
@@ -485,9 +511,12 @@ export async function querySchoolById(id: string): Promise<School | null> {
       .eq('id', trimmed)
       .maybeSingle();
     if (error) {
-      throw new Error(`Supabase school lookup failed: ${error.message}`);
+      if (!isMissingSchoolsTableError(error)) {
+        throw new Error(`Supabase school lookup failed: ${error.message}`);
+      }
+    } else {
+      return data ? mapSupabaseRowToSchool(data as Record<string, unknown>) : null;
     }
-    return data ? mapSupabaseRowToSchool(data as Record<string, unknown>) : null;
   }
 
   return getSchoolFromCatalogById(trimmed);
@@ -511,15 +540,18 @@ export async function querySchoolsByIds(ids: string[]): Promise<School[]> {
       .select('*')
       .in('id', cleanIds);
     if (error) {
-      throw new Error(`Supabase schools batch lookup failed: ${error.message}`);
+      if (!isMissingSchoolsTableError(error)) {
+        throw new Error(`Supabase schools batch lookup failed: ${error.message}`);
+      }
+    } else {
+      const map = new Map(
+        (data ?? []).map((row: Record<string, unknown>) => {
+          const mapped = mapSupabaseRowToSchool(row);
+          return [mapped.id, mapped] as const;
+        }),
+      );
+      return cleanIds.map((id) => map.get(id)).filter((s): s is School => Boolean(s));
     }
-    const map = new Map(
-      (data ?? []).map((row: Record<string, unknown>) => {
-        const mapped = mapSupabaseRowToSchool(row);
-        return [mapped.id, mapped] as const;
-      }),
-    );
-    return cleanIds.map((id) => map.get(id)).filter((s): s is School => Boolean(s));
   }
 
   return getSchoolsFromCatalogByIds(cleanIds);

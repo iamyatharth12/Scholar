@@ -23,6 +23,46 @@ export class SchoolsApiError extends Error {
   }
 }
 
+function extractApiError(
+  payload: unknown,
+  fallbackMessage: string,
+  fallbackCode: string,
+): { message: string; code: string } {
+  if (!payload || typeof payload !== 'object') {
+    return { message: fallbackMessage, code: fallbackCode };
+  }
+  const obj = payload as Record<string, unknown>;
+  const errField = obj.error;
+
+  if (typeof errField === 'string' && errField.trim()) {
+    return {
+      message: errField,
+      code: typeof obj.code === 'string' ? obj.code : fallbackCode,
+    };
+  }
+  if (errField && typeof errField === 'object') {
+    const nested = errField as Record<string, unknown>;
+    const msg =
+      typeof nested.message === 'string' && nested.message.trim()
+        ? nested.message
+        : fallbackMessage;
+    const code =
+      typeof nested.code === 'string'
+        ? nested.code
+        : typeof obj.code === 'string'
+          ? obj.code
+          : fallbackCode;
+    return { message: msg, code };
+  }
+  if (typeof obj.message === 'string' && obj.message.trim()) {
+    return {
+      message: obj.message,
+      code: typeof obj.code === 'string' ? obj.code : fallbackCode,
+    };
+  }
+  return { message: fallbackMessage, code: fallbackCode };
+}
+
 export async function fetchSchoolsPage(
   params: {
     filters: SchoolFilters;
@@ -46,11 +86,12 @@ export async function fetchSchoolsPage(
   const payload = await res.json().catch(() => null);
 
   if (!res.ok) {
-    throw new SchoolsApiError(
-      payload?.error || 'Could not load schools right now. Please try again.',
-      payload?.code || 'SCHOOLS_FETCH_FAILED',
-      res.status,
+    const { message, code } = extractApiError(
+      payload,
+      'Could not load schools right now. Please try again.',
+      'SCHOOLS_FETCH_FAILED',
     );
+    throw new SchoolsApiError(message, code, res.status);
   }
 
   return payload as SchoolsPageResponse;

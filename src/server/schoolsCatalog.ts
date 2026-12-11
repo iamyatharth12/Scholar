@@ -12,10 +12,10 @@ import {
 const TOTAL_CATALOG_SIZE = 1000;
 
 const CAMPUS_IMAGES = [
-  '/src/assets/images/campus_faculty_guwahati_1796824804160.jpg',
-  '/src/assets/images/campus_sarala_birla_1796824804488.jpg',
-  '/src/assets/images/campus_jorhat_heritage_1796824804197.jpg',
-  '/src/assets/images/campus_dibrugarh_academy_1796824805642.jpg',
+  '/images/campus_faculty_guwahati_1796824804160.jpg',
+  '/images/campus_sarala_birla_1796824804488.jpg',
+  '/images/campus_jorhat_heritage_1796824804197.jpg',
+  '/images/campus_dibrugarh_academy_1796824805642.jpg',
 ] as const;
 
 const CITY_LOCALITIES: Record<CityName, string[]> = {
